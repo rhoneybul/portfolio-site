@@ -78,7 +78,7 @@ export function PrototypeFrame({
   useEffect(() => {
     const hear = (e: MessageEvent) => {
       if (e.source !== frame.current?.contentWindow) return
-      const d = e.data as {fohm?: string; id?: string; list?: {id: string; title: string}[]}
+      const d = e.data as {fohm?: string; id?: string; tap?: boolean; list?: {id: string; title: string}[]}
       if (d?.fohm === 'screens' && Array.isArray(d.list)) {
         const list = d.list.slice(0, 60).map((s) => ({id: String(s.id), title: String(s.title).slice(0, 60)}))
         setScreens(list)
@@ -88,7 +88,9 @@ export function PrototypeFrame({
       }
       if (d?.fohm === 'at' && typeof d.id === 'string') {
         setAt(d.id)
-        onAt.current?.(d.id)
+        // Only a tap inside moves the tour: the echo of a move the tour asked for can arrive after
+        // Back or Next has moved on again, and would drag the tour back to it.
+        if (d.tap) onAt.current?.(d.id)
       }
     }
     window.addEventListener('message', hear)
