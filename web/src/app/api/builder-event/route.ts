@@ -1,8 +1,8 @@
 import {NextResponse} from 'next/server'
 import {QUESTIONS, resolveOptions, type Answers} from '@/app-builder/options'
 import {appRows, message, toSlack} from '@/app-builder/slack'
-import {saveNotes, saveSubmission, submissionsOn} from '@/app-builder/submissions'
-import {NOTES_MAX, isPrototypeId, readScreenNotes, saveSent} from '@/app-builder/prototypes'
+import {addToSavedNotes, saveSubmission, submissionsOn} from '@/app-builder/submissions'
+import {NOTES_MAX, isPrototypeId, saveSent} from '@/app-builder/prototypes'
 import {siteUrl} from '@/site-url'
 
 /**
@@ -67,7 +67,7 @@ export async function POST(request: Request) {
   // (from before they were saved a screen at a time) are kept with the prototype too, so they're seen again.
   if (event === 'interest' && prototype) {
     await saveSent(prototype).catch(() => false)
-    if (contact.notes && submissionsOn() && !(await readScreenNotes(prototype).catch(() => [])).length) await saveNotes(prototype, contact.notes).catch(() => undefined)
+    if (contact.notes && submissionsOn()) await addToSavedNotes(prototype, contact.notes).catch(() => undefined)
   }
   let id = ''
   let notSaved = 'BLOB_READ_WRITE_TOKEN isn’t set.'
@@ -119,7 +119,7 @@ async function notes(body: {prototype?: string; contact?: {notes?: string}}) {
   if (Date.now() - (notesSaved.get(prototype) ?? 0) < 500) return NextResponse.json({error: 'Too soon.'}, {status: 429})
   notesSaved.set(prototype, Date.now())
   try {
-    await saveNotes(prototype, String(body.contact?.notes ?? '').trim().slice(0, 4000))
+    await addToSavedNotes(prototype, String(body.contact?.notes ?? '').trim().slice(0, 4000))
   } catch (error) {
     console.error('[builder] notes', error)
     return NextResponse.json({error: 'Not saved.'}, {status: 500})

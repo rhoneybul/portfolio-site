@@ -167,7 +167,7 @@ export function ScreenNote({id, title}: {id: string; title: string}) {
       {count > 0 && (
         <em aria-live="polite">
           {count} {count === 1 ? 'note' : 'notes'} so far
-          {saving === 'saving' ? ', saving…' : saving === 'failed' ? ': not saved yet' : ', saved for Rob'}
+          {saving === 'saving' ? ', saving…' : saving === 'failed' ? ': not saved yet, kept in this tab' : ', saved for Rob'}
         </em>
       )}
       {left <= 100 && (

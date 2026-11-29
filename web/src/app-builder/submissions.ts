@@ -12,8 +12,8 @@ import {resolveOptions, type Answers} from './options'
 import {siteUrl} from '@/site-url'
 import {keyedUrl} from './owner'
 import {plain} from './next-question'
-import {readPrototype, readScreenNotes, readSubject} from './prototypes'
-import {notesFromLines, notesInOrder, prototypeBrief, screensIn, type BriefNote, type PrototypeBrief} from './prototype-brief'
+import {readPrototype, readScreenNoteFiles, readSubject} from './prototypes'
+import {mergeNotes, notesFromLines, notesInOrder, prototypeBrief, screensIn, type BriefNote, type PrototypeBrief} from './prototype-brief'
 import {subjectKey, subjectSaid} from './subject'
 
 export interface Contact {
@@ -76,6 +76,14 @@ export async function saveNotes(prototype: string, text: string) {
   await put(notesPath(prototype), JSON.stringify(n), {access: 'private', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true})
 }
 
+/** Adds notes sent whole to those kept whole before, never over them: a line already there isn't kept twice. */
+export async function addToSavedNotes(prototype: string, text: string) {
+  const was = (await savedNotes({prototype}).catch(() => null))?.text ?? ''
+  const have = new Set(was.split('\n').map((l) => l.trim()))
+  const more = text.split('\n').filter((l) => l.trim() && !have.has(l.trim()))
+  if (more.length) await saveNotes(prototype, [was, ...more].filter(Boolean).join('\n').slice(0, 100_000))
+}
+
 /** The notes saved on a prototype whole as they were typed (before they were kept a screen at a time), when there are any. */
 export async function savedNotes(s: Pick<Submission, 'prototype'>): Promise<SavedNotes | null> {
   if (!s.prototype || !isId(s.prototype) || !submissionsOn()) return null
@@ -126,35 +134,26 @@ async function subjectOf(s: Submission) {
 }
 
 /**
- * The prototype they tapped through, and their notes on its screens: as kept a screen at a time,
- * else as last sent whole (the notes saved as typed before that, or those sent with their details).
- * The notes are the prototype's, so every submission of one prototype shows the latest.
+ * Every note on a prototype, in its order, none dropped: each screen's own (kept as typed), then any
+ * sent whole before and not since written over on its screen (saved as typed whole, then those sent
+ * with a submission's details). The notes are the prototype's, so every submission of it shows the latest.
  */
+async function notesOn(prototype: string | undefined, screens: ReturnType<typeof screensIn>, sentWith = '') {
+  const [files, sentWhole] = prototype ? await Promise.all([readScreenNoteFiles(prototype).catch(() => []), savedNotes({prototype}).catch(() => null)]) : [[], null]
+  return notesInOrder(mergeNotes(files, [notesFromLines(sentWhole?.text ?? '', screens), notesFromLines(sentWith, screens)]), screens)
+}
+
+/** The prototype they tapped through, and every note on it. */
 export async function drawnOf(s: Submission): Promise<{drawn?: PrototypeBrief; notes: BriefNote[]}> {
-  const [saved, kept] = await Promise.all([
-    s.prototype ? readPrototype(s.prototype).catch(() => null) : null,
-    s.prototype ? readScreenNotes(s.prototype).catch(() => []) : [],
-  ])
-  const screens = saved ? screensIn(saved.job, saved.units) : []
-  let notes = notesInOrder(kept, screens)
-  if (!notes.length) {
-    const sentWhole = await savedNotes(s).catch(() => null)
-    notes = notesFromLines(sentWhole?.text || s.contact?.notes || '', screens)
-  }
+  const saved = s.prototype ? await readPrototype(s.prototype).catch(() => null) : null
+  const notes = await notesOn(s.prototype, saved ? screensIn(saved.job, saved.units) : [], s.contact?.notes)
   return {drawn: saved ? prototypeBrief(saved.job, saved.units, () => notes) : undefined, notes}
 }
 
-/**
- * A prototype's notes as the visitor sees them again (Your apps, the prototype opened again): kept a
- * screen at a time, else those it saved whole before, matched to their screens by title.
- */
+/** A prototype's notes as the visitor sees them again (Your apps, the prototype opened again). */
 export async function notesOfPrototype(prototype: string): Promise<BriefNote[]> {
-  const kept = await readScreenNotes(prototype).catch(() => [])
-  if (kept.length) return kept.map(({screen, title, text}) => ({screen, title, text}))
-  const sentWhole = await savedNotes({prototype}).catch(() => null)
-  if (!sentWhole?.text) return []
   const saved = await readPrototype(prototype).catch(() => null)
-  return notesFromLines(sentWhole.text, saved ? screensIn(saved.job, saved.units) : [])
+  return notesOn(prototype, saved ? screensIn(saved.job, saved.units) : [])
 }
 
 /** The brief to give Claude, made from what was saved. */

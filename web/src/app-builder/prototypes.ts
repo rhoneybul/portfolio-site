@@ -120,6 +120,11 @@ export async function saveScreenNote(id: string, note: Omit<ScreenNoteSaved, 'at
 
 /** Every note on a prototype's screens, deleted ones left out, oldest screen first. */
 export async function readScreenNotes(id: string): Promise<ScreenNoteSaved[]> {
+  return (await readScreenNoteFiles(id)).filter((n) => n.text.trim())
+}
+
+/** Every screen's note file, a deleted note (its text empty) included: a screen with a file has the visitor's latest word on it. */
+export async function readScreenNoteFiles(id: string): Promise<ScreenNoteSaved[]> {
   if (!isPrototypeId(id)) return []
   const prefix = notesDir(id)
   let paths: string[]
@@ -137,7 +142,6 @@ export async function readScreenNotes(id: string): Promise<ScreenNoteSaved[]> {
   return read_
     .filter((x): x is string => Boolean(x))
     .map((x) => JSON.parse(x) as ScreenNoteSaved)
-    .filter((n) => n.text.trim())
     .sort((a, b) => a.at.localeCompare(b.at))
 }
 
