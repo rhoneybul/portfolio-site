@@ -714,7 +714,7 @@ interface Walk {
 }
 
 /** Where the tour is in a chapter's screens: which one, how far through, and the note on it. */
-function ScreenStep({screen, n, of}: {screen?: Screen; n: number; of: number}) {
+function ScreenStep({screen, n, of, onGo}: {screen?: Screen; n: number; of: number; onGo: (s: number) => void}) {
   return (
     <div className="walk">
       <span className="walk__count">
@@ -722,9 +722,11 @@ function ScreenStep({screen, n, of}: {screen?: Screen; n: number; of: number}) {
       </span>
       <strong className="walk__title">{screen?.title ?? 'Loading its screens'}</strong>
       {of > 1 && (
-        <span className="walk__bar" aria-hidden>
+        <span className="walk__bar">
           {Array.from({length: of}, (_, i) => (
-            <i key={i} className={i <= n ? 'is-on' : undefined} />
+            <button key={i} type="button" className={i <= n ? 'is-on' : undefined} aria-label={`Screen ${i + 1}`} aria-current={i === n ? 'step' : undefined} onClick={() => onGo(i)}>
+              <i />
+            </button>
           ))}
         </span>
       )}
@@ -1007,7 +1009,7 @@ export function Showcase({o, gallery, built, intro, research = true}: {o: Option
           },
           onScreens: chapter.screens.length ? undefined : (list) => setFound((had) => ({...had, [chapter.name]: list})),
         },
-        step: <ScreenStep screen={screens[at.s]} n={at.s} of={stepsIn(chapter)} />,
+        step: <ScreenStep screen={screens[at.s]} n={at.s} of={stepsIn(chapter)} onGo={(s) => go(at.c, s)} />,
       }
     : undefined
   // Numbered as they stand, so the numbers follow whichever chapters there are.
