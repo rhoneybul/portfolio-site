@@ -7468,3 +7468,11 @@ details.calls[open] > summary::after {
 .market-chat__sources a {
   color: inherit;
 }
+
+/* The name round under its question (app-builder.tsx): the check and the ideas as part of the conversation. */
+.chat__name {
+  display: grid;
+  gap: 12px;
+  justify-self: stretch;
+  max-width: min(620px, 100%);
+}
