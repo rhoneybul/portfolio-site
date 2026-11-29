@@ -4,8 +4,8 @@
  * the real app starts from what the owner saw and asked to change. In the markdown brief and in
  * brief.json, which `fohm-scaffold new --from` keeps in the new app (docs/PROTOTYPE.md). Server only.
  */
-import type {Drawn, Frame, Job} from './prototype-doc'
-import {screensOf} from './prototype-doc'
+import type {Drawn, Frame, Job, Style} from './prototype-doc'
+import {HOUSE, TYPE_FACES, cleanMarkPath, screensOf} from './prototype-doc'
 import type {ScreenNoteSaved} from './prototypes'
 
 /** The heading both briefs give the notes; fohm-scaffold's new-app skill looks for it by name. */
@@ -25,12 +25,50 @@ export interface BriefNote {
   text: string
 }
 
+/**
+ * The look the owner approved on the prototype, as the real one and the app must keep it: the faces
+ * (fohm-scaffold's `faces`, the same pairing the prototype was drawn in) and the logo they picked (its
+ * path on a 100 square, fohm-scaffold's src/lib/logo.ts), with the canvas, corners and colours.
+ */
+export interface BriefLook {
+  faces: Style['type']
+  display: string
+  text: string
+  /** The mark picked in the logo round, when one was: one SVG path on a 100 square, filled even-odd. */
+  mark?: string
+  /** The stand-in drawn when none was picked: a shape, or a monogram's letters. */
+  icon?: string
+  accent: string
+  canvas: Style['canvas']
+  corners: Style['corners']
+  home: Style['home']
+  palette?: Style['palette']
+}
+
+export function lookOf(job: Job): BriefLook {
+  const st = job.look.style ?? HOUSE
+  const mark = st.icon.shape === 'svg' ? cleanMarkPath(st.icon.d) : ''
+  const faces = TYPE_FACES[st.type] ? st.type : HOUSE.type
+  return {
+    faces,
+    display: TYPE_FACES[faces].display,
+    text: TYPE_FACES[faces].text,
+    ...(mark ? {mark} : {icon: st.icon.shape === 'monogram' ? `a monogram, ${st.icon.letters}` : `a ${st.icon.shape === 'svg' ? HOUSE.icon.shape : st.icon.shape}`}),
+    accent: job.look.accent.toUpperCase(),
+    canvas: st.canvas,
+    corners: st.corners,
+    home: st.home,
+    ...(st.palette ? {palette: st.palette} : {}),
+  }
+}
+
 export interface PrototypeBrief {
   summary: string
   decisions: string[]
   units: {id: string; title: string; frame: Frame; shows: string; layout?: string}[]
   screens: BriefScreen[]
   notes: BriefNote[]
+  look: BriefLook
 }
 
 const FRAMES: Frame[] = ['phone', 'laptop', 'web']
@@ -105,6 +143,7 @@ export function prototypeBrief(job: Job, units: Drawn[], notes: (screens: BriefS
     units: job.plan.units.map(({id, title, frame, shows, layout}) => ({id, title, frame, shows, ...(layout ? {layout} : {})})),
     screens,
     notes: notes(screens),
+    look: lookOf(job),
   }
 }
 
@@ -119,6 +158,27 @@ export function notesMarkdown(notes: BriefNote[]) {
 I tapped through the app builder's prototype and wrote these on its screens. They're changes I asked for, as much my answer as anything above: make each one on the real prototype, or tell me in a line why not, and list them on the checklist until each is done. Don't ask me to approve the prototype while one is open.
 
 ${notes.map((n) => `- [ ] **${clean(n.title)}**${n.screen ? ` (screen \`${n.screen}\`)` : ''}: ${clean(n.text)}`).join('\n')}
+`
+}
+
+/**
+ * The look, as the brief tells Claude: the faces and the logo are settled, so the Claude Design prototype
+ * is drawn in them and the app ships them, and what the owner approved is what they get.
+ */
+export function lookMarkdown(l: BriefLook) {
+  const shades = l.palette ? `, the scheme's shades ${l.palette.bg} (canvas), ${l.palette.surface} (cards), ${l.palette.deep} (deep) and ${l.palette.tint} (tint)` : ''
+  return `## The look I approved
+
+The app builder's prototype was drawn in this, and it's what I approved: the Claude Design prototype is drawn in it, and the app ships it, so what I saw is what I get. Change none of it unless I ask.
+
+- **Faces:** ${l.display} for titles, headings, numbers and buttons; ${l.text} for the rest (fohm-scaffold's \`faces\`: \`${l.faces}\`). Load these on the Claude Design canvas from Google Fonts; never another face.
+- **Logo:** ${
+    l.mark
+      ? `the mark I picked in the builder's logo round, one SVG path on a 100 square, filled with the even-odd rule, in white on the accent's square. It's my logo: no logo round. Use it wherever the app signs itself (the icon, the launch screen, the landing page, sign-in, loading, the dashboard), and it goes into src/lib/logo.ts as it is.\n\n  \`\`\`svg\n  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path fill-rule="evenodd" d="${l.mark}"/></svg>\n  \`\`\``
+      : `none picked: the prototype showed ${l.icon} as a stand-in, so the logo round decides it, and the mark picked there is used everywhere from then on.`
+  }
+- **Colours:** the accent ${l.accent}, on a ${l.canvas} canvas${shades}.
+- **Shape:** ${l.corners} corners; Home leads with ${l.home === 'photo' ? 'a photo of the goal' : 'the list of what’s next'}.
 `
 }
 

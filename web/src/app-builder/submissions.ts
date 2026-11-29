@@ -178,11 +178,14 @@ export async function briefJson(s: Submission) {
     fohm: 'app-builder-brief',
     version: 1,
     at: s.at,
-    options: scaffoldOptions(options),
+    // The faces the prototype was drawn in, as `new`'s option, so the app ships the type the owner approved.
+    options: {...scaffoldOptions(options), ...(drawn ? {faces: drawn.look.faces} : {})},
     answers,
     ...(prototype ? {prototype} : {}),
     // The prototype part by part with its screens, and the owner's notes on them: kept in the new app as docs/PROTOTYPE.md.
     ...(drawn ? {plan: {summary: drawn.summary, decisions: drawn.decisions, units: drawn.units}, screens: drawn.screens} : {}),
+    // The look they approved: the faces and the logo they picked go into the app as they are (src/lib/fonts.ts, src/lib/logo.ts).
+    ...(drawn ? {look: drawn.look} : {}),
     notes,
     brief: claudePrompt(options, s.answers, {prototype, subject: await subjectOf(s), drawn, notes}),
   }

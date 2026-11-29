@@ -750,7 +750,7 @@ export interface DeckProgress {
  * name and look), that is the first step, so the finished app is one tour, not a stage and a deck.
  */
 export function Showcase({o, gallery, built, intro, research = true}: {o: Options; gallery: Pic[]; built?: Built | null; intro?: {name: string; node: ReactNode}; research?: boolean}) {
-  const parts = Object.fromEntries(whatYouGet(o).map((p) => [p.title, p.items]))
+  const parts = Object.fromEntries(whatYouGet(o, built?.look.style).map((p) => [p.title, p.items]))
   const lead = gallery.find((g) => g.url === o.photo)
   const photos: Pic[] = [...(o.photo ? [{url: o.photo, credit: o.photoCredit, author: lead?.author, profile: lead?.profile}] : []), ...gallery.filter((g) => g.url !== o.photo)]
   const pic = (n: number) => (photos.length ? photos[n % photos.length] : undefined)

@@ -1,4 +1,5 @@
 import {hasFeatures, inStores, interestsOf, onWeb, type Options} from './options'
+import {TYPE_FACES, type Style} from './prototype-doc'
 
 /**
  * Everything fohm-scaffold builds into a new app, in the visitor's own names, from the scaffold's
@@ -11,7 +12,10 @@ export interface Part {
   items: string[]
 }
 
-export function whatYouGet(o: Options): Part[] {
+/** With `style`, the look the prototype was drawn in: the faces and the logo it shows are the ones the app ships. */
+export function whatYouGet(o: Options, style?: Style): Part[] {
+  const faces = style && TYPE_FACES[style.type]
+  const picked = style?.icon.shape === 'svg' && Boolean(style.icon.d)
   const site = o.domain || `${o.slug}.vercel.app`
   const members = `${o.memberWord}s`
   const owner = o.ownerWord
@@ -65,12 +69,18 @@ export function whatYouGet(o: Options): Part[] {
     {
       title: 'The house style',
       items: [
-        'Naz’s and Etapa’s family: Space Grotesk for what’s read first, DM Sans for the rest, in sentence case',
+        faces
+          ? `The faces you saw in the prototype: ${faces.display} for what’s read first, ${faces.text} for the rest, in sentence case, in Naz’s and Etapa’s family`
+          : 'Naz’s and Etapa’s family: Space Grotesk for what’s read first, DM Sans for the rest, in sentence case',
         `A cool grey canvas, white cards, hairline rows, and one accent (${o.accent.toUpperCase()}) for what to press and what’s live now`,
         'The ink pill with an accent disc for the one thing to press on a screen',
         'Built only from the kit’s components and tokens, so every screen matches',
         'Text at 4.5:1 contrast, 44pt touch targets, safe areas, phone and laptop from one layout',
-        o.logo === 'yes' ? 'Your logo traced into the mark, the app icon, the favicon and the share image' : 'A logo round: three or four concepts, judged at home-screen size, refined into the mark and every icon',
+        o.logo === 'yes'
+          ? 'Your logo traced into the mark, the app icon, the favicon and the share image'
+          : picked
+            ? 'The logo you picked in the prototype, as it is: the mark, the app icon, the favicon, the launch screen and the share image'
+            : 'A logo round: three or four concepts, judged at home-screen size, refined into the mark and every icon',
       ],
     },
     {

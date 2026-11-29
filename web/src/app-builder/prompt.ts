@@ -1,5 +1,5 @@
 import {QUESTIONS, SECTIONS, asked, hasFeatures, inStores, onWeb, type Answers, type Options} from './options'
-import {notesMarkdown, prototypeMarkdown, type BriefNote, type PrototypeBrief} from './prototype-brief'
+import {lookMarkdown, notesMarkdown, prototypeMarkdown, type BriefNote, type PrototypeBrief} from './prototype-brief'
 
 /**
  * The prompt the builder hands over: everything answered, ready to paste into Claude with
@@ -100,7 +100,11 @@ export function claudePrompt(o: Options, raw: Answers, {prototype: prototypeUrl,
     ...(o.connects?.trim()
       ? [`Connect to what my members already track with (${o.connects.trim()}): find each one's API and its terms, import what they've done with its source, and keep each off until its keys are set.`]
       : []),
-    o.logo === 'yes' ? 'I have a logo: ask me for the artwork and trace it into assets/brand/.' : `I have no logo: run the logo round (the app-design skill’s reference/logo.md) once the name is settled.${o.logoLikes ? ` Logos I like, for the kind of mark (not its shape): ${o.logoLikes}.` : ''}`,
+    o.logo === 'yes'
+      ? 'I have a logo: ask me for the artwork and trace it into assets/brand/.'
+      : drawn?.look.mark
+        ? 'I picked my logo in the app builder (The look I approved): it’s the logo, with no logo round. Draw it on every screen of the Claude Design prototype that signs the app, and put it into src/lib/logo.ts as it is (`new --from` does), then `npm run brand`.'
+        : `I have no logo: run the logo round (the app-design skill’s reference/logo.md) once the name is settled, and use the mark I pick there on every screen from then on.${o.logoLikes ? ` Logos I like, for the kind of mark (not its shape): ${o.logoLikes}.` : ''}`,
     o.photo
       ? `Lead the landing page, onboarding’s opening and Home’s goal card with this photo${o.photoCredit ? ` (${o.photoCredit}${/on Unsplash$/.test(o.photoCredit) ? ', under the Unsplash licence' : ', from Wikimedia Commons'})` : ', once its licence or my permission is recorded'}: ${o.photo}`
       : 'Find open-licence photos for every slot (reference/photos.md).',
@@ -127,7 +131,7 @@ export function claudePrompt(o: Options, raw: Answers, {prototype: prototypeUrl,
 
   const order = [
     `Research the market first, before anything is drawn (the skill's step 2), from my audience and ambition above, with a source for every number.`,
-    `Then prototype the whole app end to end in Claude Design (the skill's step 3 and its reference/prototype.md): every screen my members meet, and my dashboard, in the house style, my words and real photos, clickable from the first screen. Send me the link that plays it, with the calls you made and the research's open questions, and revise it until I say build it.${prototypeUrl ? ` The app builder already drew a first prototype from these answers: ${prototypeUrl} (the dashboard's screens: ${prototypeUrl}${prototypeUrl.includes('?') ? '&' : '?'}view=laptop). Start from it, but make the real one on a Claude Design canvas.` : ''}`,
+    `Then prototype the whole app end to end in Claude Design (the skill's step 3 and its reference/prototype.md): every screen my members meet, and my dashboard, in the house style, my words and real photos, clickable from the first screen. Send me the link that plays it, with the calls you made and the research's open questions, and revise it until I say build it.${prototypeUrl ? ` The app builder already drew a first prototype from these answers: ${prototypeUrl} (the dashboard's screens: ${prototypeUrl}${prototypeUrl.includes('?') ? '&' : '?'}view=laptop). Start from it, but make the real one on a Claude Design canvas.` : ''}${drawn ? ` Draw it in the look I approved (below): ${drawn.look.display} and ${drawn.look.text}, ${drawn.look.mark ? 'the logo I picked, ' : ''}the same colours and corners, because the app ships exactly that and what I approve is what I get.` : ''}`,
     'Only once I’ve approved the prototype, create the app (below), with the flags the prototype settled.',
   ]
 
@@ -147,7 +151,7 @@ The app builder researched the subject my app is about from the web while I answ
 ${subject}
 `
       : ''
-  }${drawn ? `\n${prototypeMarkdown(drawn, prototypeUrl)}` : ''}${notes.length ? `\n${notesMarkdown(notes)}` : ''}
+  }${drawn ? `\n${prototypeMarkdown(drawn, prototypeUrl)}\n${lookMarkdown(drawn.look)}` : ''}${notes.length ? `\n${notesMarkdown(notes)}` : ''}
 ## Still to ask me
 
 ${stillToAsk.map((l) => `- ${l}`).join('\n')}
@@ -181,7 +185,7 @@ ${next.map((l) => `- ${l}`).join('\n')}
 - Write onboarding's steps (\`ONBOARDING\` in src/lib/progression.ts) from my idea, what people are here for and what they work towards, as the template's docs/ONBOARDING.md says.${o.kind === 'coaching' ? `
 - Put my method into src/lib/progression.ts once you have the levels and skills from me.` : ''}
 - Research the catalogue of goals and the courses that prepare for them, with open-licence photos (reference/research.md).
-- Design with the app-design skill, building the approved prototype for real: my references from Mobbin within the house style, in the look the prototype settled (its canvas, corners, faces and icon, with the ${o.accent.toUpperCase()} accent), photos in every slot, and a fresh review against the prototype before I see anything.
+- Design with the app-design skill, building the approved prototype for real: my references from Mobbin within the house style, in the look the prototype settled (its canvas, corners, ${drawn ? `${drawn.look.display} and ${drawn.look.text}` : 'faces'} and ${drawn?.look.mark ? 'the logo I picked' : 'icon'}, with the ${o.accent.toUpperCase()} accent), photos in every slot, and a fresh review against the prototype before I see anything.
 - Then launch with the app-launch skill, each integration off until its key is set, and never ask me for a secret in the chat.
 `
 }
