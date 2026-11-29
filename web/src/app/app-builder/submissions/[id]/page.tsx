@@ -7,7 +7,8 @@ import {SiteFooter} from '@/components/site-footer'
 import {Showcase} from '@/components/showcase'
 import {CopyButton} from '@/components/copy-button'
 import {QUESTIONS, SECTIONS, asked, resolveOptions} from '@/app-builder/options'
-import {briefOf, prototypeUrlOf, readSubmission, savedNotes} from '@/app-builder/submissions'
+import {briefOf, drawnOf, prototypeUrlOf, readSubmission} from '@/app-builder/submissions'
+import {readSent} from '@/app-builder/prototypes'
 import {siteUrl} from '@/site-url'
 import {keyedUrl} from '@/app-builder/owner'
 import {fromCommand} from '@/app-builder/prompt'
@@ -25,9 +26,7 @@ export default async function SubmissionPage({params}: {params: Promise<{id: str
   const [s, settings] = await Promise.all([readSubmission(id), getSettings()])
   if (!s) notFound()
   const {options} = resolveOptions(s.answers)
-  const [brief, notes] = await Promise.all([briefOf(s), savedNotes(s).catch(() => null)])
-  // The notes as last typed, else those sent with their details (a submission from before notes were saved as typed).
-  const notesOnScreens = notes?.text || s.contact?.notes
+  const [brief, {notes}, sent] = await Promise.all([briefOf(s), drawnOf(s), s.prototype ? readSent(s.prototype) : null])
   const prototype = prototypeUrlOf(s)
   // Claude can't type the password: the link it reads is keyed to the brief alone.
   const briefUrl = await keyedUrl(`${siteUrl}/app-builder/submissions/${id}/brief`)
@@ -78,17 +77,24 @@ export default async function SubmissionPage({params}: {params: Promise<{id: str
             </ol>
           </div>
 
-          {notesOnScreens && (
-            <div className="submission__block">
-              <h2 className="manifest__title">Their notes on the screens</h2>
-              {notes && <span className="label">Saved as they typed · last {when.format(new Date(notes.at))}</span>}
-              <ul className="submission__screen-notes">
-                {notesOnScreens.split('\n').filter(Boolean).map((line, i) => (
-                  <li key={i}>{line}</li>
+          <div className="submission__block">
+            <h2 className="manifest__title">Their notes on the prototype</h2>
+            <span className="label">
+              {notes.length ? `${notes.length} ${notes.length === 1 ? 'note' : 'notes'}, the latest as they typed them` : 'No notes yet'}
+              {sent ? ` · sent to Rob ${when.format(new Date(sent))}` : ''}
+            </span>
+            {notes.length > 0 && (
+              <ol className="submission__screen-notes">
+                {notes.map((n, i) => (
+                  <li key={i}>
+                    <strong>{n.title}</strong>
+                    {!n.screen && n.title !== 'The prototype' && <em> (a screen it no longer has)</em>}: {n.text}
+                  </li>
                 ))}
-              </ul>
-            </div>
-          )}
+              </ol>
+            )}
+            <p>They&apos;re in the brief below, under each screen and as a checklist Claude works through before the prototype is approved.</p>
+          </div>
 
           <div className="submission__block">
             <h2 className="manifest__title">Their answers</h2>

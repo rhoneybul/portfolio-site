@@ -2,7 +2,7 @@
 
 import {useEffect, useMemo, useRef, useState} from 'react'
 import {SIZE, prototypeDocument, type Drawn, type Frame, type Look} from '@/app-builder/prototype-doc'
-import {roomFor, setNote, useNotes} from '@/components/prototype-notes'
+import {NOTE_MAX, roomFor, setNote, useNotes, useNotesSaving} from '@/components/prototype-notes'
 
 /**
  * Claude's prototype of the visitor's app, in a sandboxed frame (scripts only, no same origin:
@@ -149,6 +149,7 @@ export function PrototypeFrame({
 /** The visitor's note on one screen, saved for Rob as they type it (prototype-notes.ts). */
 export function ScreenNote({id, title}: {id: string; title: string}) {
   const noted = useNotes()
+  const saving = useNotesSaving()
   const count = Object.keys(noted).length
   const room = roomFor(noted, id, title)
   const left = room - (noted[id]?.text.length ?? 0)
@@ -164,13 +165,14 @@ export function ScreenNote({id, title}: {id: string; title: string}) {
         onChange={(e) => setNote(id, title, e.target.value)}
       />
       {count > 0 && (
-        <em>
-          {count} {count === 1 ? 'note' : 'notes'} so far, saved for Rob
+        <em aria-live="polite">
+          {count} {count === 1 ? 'note' : 'notes'} so far
+          {saving === 'saving' ? ', saving…' : saving === 'failed' ? ': not saved yet' : ', saved for Rob'}
         </em>
       )}
       {left <= 100 && (
         <em className="gen__note-room" aria-live="polite">
-          {room === 0 ? 'Your notes are full: shorten another to add one here.' : `${left} ${left === 1 ? 'character' : 'characters'} left${room < 600 ? ' across your notes' : ''}`}
+          {room === 0 ? 'Your notes are full: shorten another to add one here.' : `${left} ${left === 1 ? 'character' : 'characters'} left${room < NOTE_MAX ? ' across your notes' : ''}`}
         </em>
       )}
     </label>

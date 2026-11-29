@@ -6902,21 +6902,44 @@ details.calls[open] > summary::after {
   border-top: 1px solid var(--line);
 }
 
-.your-apps__list li {
+.your-apps__list > li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 16px;
-  align-items: center;
-  min-height: 56px;
+  align-items: start;
+  padding: 14px 0;
   border-bottom: 1px solid var(--line);
 }
 
-.your-apps__list span {
+.your-apps__app {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.your-apps__notes summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.your-apps__notes ol {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding-left: 1.2em;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.your-apps__app > span {
   font-size: 14px;
   color: var(--muted);
 }
 
-.your-apps__list a {
+.your-apps__list > li > a {
   font-weight: 600;
   color: var(--accent);
 }
