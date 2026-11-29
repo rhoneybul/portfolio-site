@@ -45,28 +45,56 @@ export function screensIn(job: Job, units: Drawn[]): BriefScreen[] {
   })
 }
 
-/** Lines sent whole, before notes were kept a screen at a time ("Title: note"), matched to a screen by its title where one fits. */
+/**
+ * Notes sent whole, before notes were kept a screen at a time ("Title: note", a screen to a line),
+ * matched to a screen by its title where one fits. A line that doesn't start a note (a note that ran
+ * over several lines) stays with the note before it.
+ */
 export function notesFromLines(text: string, screens: BriefScreen[]): BriefNote[] {
-  return text
-    .split('\n')
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .map((line) => {
-      const at = line.indexOf(': ')
-      const title = at > 0 ? line.slice(0, at) : ''
-      const screen = title ? screens.find((s) => s.title === title) : undefined
-      return title ? {screen: screen?.id, title, text: line.slice(at + 2)} : {title: 'The prototype', text: line}
-    })
+  const titles = new Set(screens.map((s) => s.title))
+  const notes: BriefNote[] = []
+  for (const raw of text.split('\n')) {
+    const line = raw.trim()
+    if (!line) continue
+    const at = line.indexOf(': ')
+    const title = at > 0 ? line.slice(0, at) : ''
+    const starts = Boolean(title) && title.length <= 60 && (titles.has(title) || !titles.size || !notes.length)
+    if (starts) notes.push({screen: screens.find((s) => s.title === title)?.id, title, text: line.slice(at + 2)})
+    else if (notes.length) notes[notes.length - 1].text += `\n${line}`
+    else notes.push({title: 'The prototype', text: line})
+  }
+  return notes
 }
 
-/** The notes kept a screen at a time, in the prototype's order; any on a screen it no longer has, after. */
-export function notesInOrder(saved: Pick<ScreenNoteSaved, 'screen' | 'title' | 'text'>[], screens: BriefScreen[]): BriefNote[] {
+/**
+ * Every note on a prototype, none dropped: each screen's own file (its latest word, a deletion
+ * included), then the notes sent whole before (`older`, newest first), each kept for a screen with no
+ * file of its own, and kept whole where it matched no screen. The same note twice is kept once.
+ */
+export function mergeNotes(files: Pick<ScreenNoteSaved, 'screen' | 'title' | 'text'>[], older: BriefNote[][]): BriefNote[] {
+  const covered = new Set(files.map((f) => f.screen))
+  const notes: BriefNote[] = files.filter((f) => f.text.trim()).map(({screen, title, text}) => ({screen, title, text: text.trim()}))
+  const seen = new Set(notes.map((n) => `${n.title}\u0000${n.text}`))
+  for (const batch of older)
+    for (const n of batch) {
+      if (n.screen && covered.has(n.screen)) continue
+      const key = `${n.title}\u0000${n.text.trim()}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      if (n.screen) covered.add(n.screen)
+      notes.push({...n, text: n.text.trim()})
+    }
+  return notes
+}
+
+/** The notes in the prototype's order; any on a screen it no longer has, or on none, after. */
+export function notesInOrder(notes: BriefNote[], screens: BriefScreen[]): BriefNote[] {
   const order = new Map(screens.map((s, i) => [s.id, i]))
-  return saved
-    .map((n) => ({screen: order.has(n.screen) ? n.screen : undefined, title: n.title, text: n.text.trim(), i: order.get(n.screen) ?? Infinity}))
-    .filter((n) => n.text)
-    .sort((a, b) => a.i - b.i)
-    .map(({i: _i, ...n}) => n)
+  return notes
+    .map((n, k) => ({n: {...n, screen: n.screen && order.has(n.screen) ? n.screen : undefined}, i: n.screen ? (order.get(n.screen) ?? Infinity) : Infinity, k}))
+    .filter(({n}) => n.text)
+    .sort((a, b) => a.i - b.i || a.k - b.k)
+    .map(({n}) => n)
 }
 
 export function prototypeBrief(job: Job, units: Drawn[], notes: (screens: BriefScreen[]) => BriefNote[]): PrototypeBrief {
@@ -80,7 +108,8 @@ export function prototypeBrief(job: Job, units: Drawn[], notes: (screens: BriefS
   }
 }
 
-const clean = (s: string) => s.replace(/<[^>]*>/g, '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim()
+/** A note as markdown keeps it: HTML tags taken out, everything else (a "<" or ">" in a sentence included) as written, on one line. */
+const clean = (s: string) => s.replace(/<\/?[a-z][a-z0-9-]*(\s[^<>]*)?\/?>/gi, '').replace(/\s+/g, ' ').trim()
 
 /** The notes, a screen to a line, as Claude reads them; '' when there are none. */
 export function notesMarkdown(notes: BriefNote[]) {
