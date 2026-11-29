@@ -4,7 +4,7 @@ import {useEffect, useRef, useState, type FormEvent} from 'react'
 import {Arrow} from '@/components/arrow'
 import {AppIcon} from '@/components/app-icon'
 import {Booked, CalInline} from '@/components/book-call'
-import {notesText, useNotes} from '@/components/prototype-notes'
+import {notesText, useNotes, useSavedNotes} from '@/components/prototype-notes'
 import type {Answers} from '@/app-builder/options'
 import type {Style} from '@/app-builder/prototype-doc'
 
@@ -35,6 +35,7 @@ export function BuildDialog({answers, prototype, name, accent, icon, tagline, bo
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const notes = useNotes()
+  useSavedNotes(prototype)
   const [opened, setOpened] = useState(false)
   const [contact, setContact] = useState({name: '', email: answers.email ?? '', note: ''})
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle')

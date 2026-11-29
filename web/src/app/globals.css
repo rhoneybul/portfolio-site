@@ -2213,6 +2213,14 @@ a.proof:hover .proof__arrow {
   border-top: 1px solid var(--line);
 }
 
+.submission__screen-notes {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 1.2em;
+  white-space: pre-wrap;
+}
+
 .submission__block > * {
   max-width: 100%;
 }

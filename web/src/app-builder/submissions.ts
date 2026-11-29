@@ -33,6 +33,12 @@ export interface Submission {
   prototype?: string
 }
 
+/** A visitor's notes on their prototype's screens, saved as they type them, a screen to a line. */
+export interface SavedNotes {
+  at: string
+  text: string
+}
+
 export const submissionsOn = () => Boolean(process.env.BLOB_READ_WRITE_TOKEN)
 const path = (id: string) => `submissions/${id}.json`
 export const isId = (id: string) => /^[a-f0-9]{32}$/.test(id)
@@ -58,6 +64,24 @@ export async function saveSubmission(
   if (ref && isRef(ref))
     await put(refPath(ref), JSON.stringify({id}), {access: 'private', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true})
   return id
+}
+
+/** A prototype's notes are kept by the prototype's id, which a refresh or a shared link keeps, unlike the session's reference. */
+const notesPath = (prototype: string) => `notes/${prototype}.json`
+
+/** Saves a prototype's notes over the last save: the newest text is all of them (an empty one is all deleted). */
+export async function saveNotes(prototype: string, text: string) {
+  const n: SavedNotes = {at: new Date().toISOString(), text}
+  await put(notesPath(prototype), JSON.stringify(n), {access: 'private', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true})
+}
+
+/** The notes saved on a submission's prototype as they were typed, when there are any. */
+export async function savedNotes(s: Submission): Promise<SavedNotes | null> {
+  if (!s.prototype || !isId(s.prototype) || !submissionsOn()) return null
+  const found = await get(notesPath(s.prototype), {access: 'private', useCache: false})
+  if (!found?.stream) return null
+  const n = JSON.parse(await new Response(found.stream).text()) as SavedNotes
+  return n.text ? n : null
 }
 
 /** The latest submission a builder session made, from its reference. */
@@ -100,9 +124,15 @@ async function subjectOf(s: Submission) {
   return `${subjectSaid(found)}${sources ? `\n\nSources:\n${sources}` : ''}`
 }
 
+/** Their notes on the prototype's screens: as last typed, else those sent with their details (from before notes were saved as typed). */
+export async function notesOf(s: Submission) {
+  const saved = await savedNotes(s).catch(() => null)
+  return saved?.text || s.contact?.notes || ''
+}
+
 /** The brief to give Claude, made from what was saved. */
 export async function briefOf(s: Submission) {
-  return claudePrompt(resolveOptions(s.answers).options, s.answers, {...(await linksOf(s)), subject: await subjectOf(s)})
+  return claudePrompt(resolveOptions(s.answers).options, s.answers, {...(await linksOf(s)), subject: await subjectOf(s), notes: await notesOf(s)})
 }
 
 /** The keyed link to the brief's markdown: what a Claude session is handed to build the app from. */
@@ -125,6 +155,6 @@ export async function briefJson(s: Submission) {
     options: scaffoldOptions(options),
     answers,
     ...(prototype ? {prototype} : {}),
-    brief: claudePrompt(options, s.answers, {prototype, subject: await subjectOf(s)}),
+    brief: claudePrompt(options, s.answers, {prototype, subject: await subjectOf(s), notes: await notesOf(s)}),
   }
 }

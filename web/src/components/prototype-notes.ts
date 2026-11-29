@@ -1,11 +1,12 @@
 'use client'
 
-import {useSyncExternalStore} from 'react'
+import {useEffect, useRef, useSyncExternalStore} from 'react'
 
 /**
  * The visitor's notes on their prototype, one per screen, as they tap through it: shared by every
- * phone on the page (the reveal's and the deck's) and kept in this tab, then sent with their
- * interest (components/build-dialog.tsx), so Rob reads what they thought of each screen.
+ * phone on the page (the reveal's and the deck's), kept in this tab, saved to the server as they
+ * type (useSavedNotes, under the prototype's id) and sent again with their interest
+ * (components/build-dialog.tsx), so Rob reads what they thought of each screen.
  */
 
 export interface ScreenNote {
@@ -54,3 +55,52 @@ export const notesText = (all: Record<string, ScreenNote>) =>
     .map((n) => `${n.title}: ${n.text.trim()}`)
     .join('\n')
     .slice(0, 4000)
+
+/** How long typing has to pause before the notes are saved. */
+const PAUSE = 1500
+
+/** Never the text of any notes: what was last saved, once a save has failed, so the next one sends again. */
+const UNSAVED = '\u0000'
+
+/**
+ * Saves the notes to the server as they're typed: after a pause, and at once when the tab is hidden
+ * or closed (keepalive, so that save still lands). Only a change since the last save is sent, and
+ * nothing before the first note.
+ */
+export function useSavedNotes(prototype?: string) {
+  const text = notesText(useNotes())
+  const saved = useRef('')
+  const save = useRef(() => {})
+  save.current = () => {
+    if (!prototype || text === saved.current) return
+    saved.current = text
+    const failed = () => {
+      if (saved.current === text) saved.current = UNSAVED
+    }
+    fetch('/api/builder-event', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({event: 'notes', prototype, contact: {notes: text}}),
+      keepalive: true,
+    })
+      .then((res) => res.ok || failed())
+      .catch(failed)
+  }
+
+  useEffect(() => {
+    if (text === saved.current) return
+    const timer = setTimeout(() => save.current(), PAUSE)
+    return () => clearTimeout(timer)
+  }, [text])
+
+  useEffect(() => {
+    const now = () => save.current()
+    const hidden = () => document.visibilityState === 'hidden' && now()
+    document.addEventListener('visibilitychange', hidden)
+    window.addEventListener('pagehide', now)
+    return () => {
+      document.removeEventListener('visibilitychange', hidden)
+      window.removeEventListener('pagehide', now)
+    }
+  }, [])
+}
