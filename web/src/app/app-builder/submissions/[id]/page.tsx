@@ -7,7 +7,7 @@ import {SiteFooter} from '@/components/site-footer'
 import {Showcase} from '@/components/showcase'
 import {CopyButton} from '@/components/copy-button'
 import {QUESTIONS, SECTIONS, asked, resolveOptions} from '@/app-builder/options'
-import {briefOf, drawnOf, prototypeUrlOf, readSubmission} from '@/app-builder/submissions'
+import {addToSavedNotes, briefOf, drawnOf, prototypeUrlOf, readSubmission} from '@/app-builder/submissions'
 import {readSent} from '@/app-builder/prototypes'
 import {siteUrl} from '@/site-url'
 import {keyedUrl} from '@/app-builder/owner'
@@ -25,6 +25,9 @@ export default async function SubmissionPage({params}: {params: Promise<{id: str
   const {id} = await params
   const [s, settings] = await Promise.all([readSubmission(id), getSettings()])
   if (!s) notFound()
+  // Notes sent with a lead from before they were kept with the prototype: kept with it now, so Your apps
+  // and the prototype opened again show them too. A line already kept isn't kept twice.
+  if (s.prototype && s.contact?.notes) await addToSavedNotes(s.prototype, s.contact.notes).catch(() => undefined)
   const {options} = resolveOptions(s.answers)
   const [brief, {notes}, sent] = await Promise.all([briefOf(s), drawnOf(s), s.prototype ? readSent(s.prototype) : null])
   const prototype = prototypeUrlOf(s)
