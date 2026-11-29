@@ -464,3 +464,21 @@ ${units.map((u) => u.html).join('\n')}
 
 /** Which frames a set of units has screens for. */
 export const framesOf = (plan: Plan) => (['web', 'phone', 'laptop'] as const).filter((f) => plan.units.some((u) => u.frame === f))
+
+/** Undoes escAttr, and the quotes and apostrophes Claude may have escaped in a title. */
+const unescAttr = (s: string) =>
+  s.replace(/&quot;/g, '"').replace(/&#39;|&#x27;|&apos;/g, '’').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
+
+/**
+ * The screens a frame shows, in the order it shows them, read from the drawn units (each screen's
+ * tag is written the same way by prototype.ts): what the tour steps through, known before the frame
+ * has loaded. Empty for a prototype whose screens aren't written that way.
+ */
+export function screensOf(units: Drawn[], view: Frame): {id: string; title: string}[] {
+  const tag = /<section id="([^"]+)" data-unit="[^"]*" data-frame="(phone|laptop|web)"([^>]*)>/g
+  return units.flatMap((u) =>
+    [...u.html.matchAll(tag)]
+      .filter((m) => m[2] === view)
+      .map((m) => ({id: m[1], title: unescAttr(/\sdata-title="([^"]*)"/.exec(m[3])?.[1] ?? m[1]).slice(0, 60)})),
+  )
+}
