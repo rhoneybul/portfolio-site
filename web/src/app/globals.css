@@ -7583,3 +7583,147 @@ details.calls[open] > summary::after {
   font-variant-numeric: tabular-nums;
   opacity: 0.7;
 }
+
+/* The submission's prototype with the visitor's notes: the device, and beside it the screen showing, its note and the screens to go to. */
+.noted {
+  display: grid;
+  gap: 18px;
+  width: 100%;
+}
+
+.noted__views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.noted__views button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: none;
+  font: 600 14px var(--sans);
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.noted__views button.is-active {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+
+.noted__count {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  font-size: 12px;
+  color: #fff;
+  text-align: center;
+}
+
+.noted__body {
+  display: grid;
+  gap: 20px;
+  align-items: start;
+}
+
+.noted__body > .gen {
+  width: 100%;
+  min-width: 0;
+}
+
+.noted__body--phone > .gen {
+  width: min(var(--phone-w, 375px), 100%);
+  justify-self: center;
+}
+
+@media (min-width: 900px) {
+  .noted__body--phone {
+    grid-template-columns: var(--phone-w, 375px) minmax(0, 1fr);
+  }
+
+  .noted__body--laptop,
+  .noted__body--web {
+    grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+  }
+}
+
+.noted__side {
+  display: grid;
+  gap: 18px;
+  align-content: start;
+  min-width: 0;
+}
+
+.noted__here {
+  display: grid;
+  gap: 10px;
+}
+
+.noted__here > strong {
+  font-size: 20px;
+}
+
+.noted__note {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 14px 16px;
+  border-left: 4px solid var(--accent);
+  border-radius: 12px;
+  background: #fff4ef;
+  font-size: 16px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.noted__note span {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+}
+
+.noted__none {
+  margin: 0;
+  color: var(--muted);
+}
+
+.noted__steps {
+  display: flex;
+  gap: 8px;
+}
+
+.noted__steps .btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.noted__screens {
+  justify-content: flex-start;
+}
+
+.noted__off ul {
+  margin: 8px 0 0;
+  padding-left: 1.2em;
+}
+
+.submission__all-notes summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+/* On a phone, the screen showing and its note come first, over the device, so the note is read before scrolling past the prototype. */
+@media (max-width: 899px) {
+  .noted__side {
+    order: -1;
+  }
+}
