@@ -1,13 +1,13 @@
 'use client'
 
-import {cloneElement, isValidElement, useEffect, useRef, useState, type CSSProperties, type ReactNode} from 'react'
+import {Fragment, cloneElement, isValidElement, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode} from 'react'
 import {Arrow} from '@/components/arrow'
 import {AppPrototype, Mark, goalsOf, type Pic} from '@/components/app-prototype'
 import {AppIcon} from '@/components/app-icon'
 import {BrandLogo, type Brand} from '@/components/brand-logos'
 import {openBuild} from '@/components/build-dialog'
-import type {Style} from '@/app-builder/prototype-doc'
-import {PrototypeFrame, PrototypeThumb} from '@/components/prototype-frame'
+import {screensOf, type Style} from '@/app-builder/prototype-doc'
+import {PrototypeFrame, PrototypeThumb, ScreenNote, type Tour} from '@/components/prototype-frame'
 import type {Built} from '@/components/prototype-build'
 import {whatYouGet} from '@/app-builder/manifest'
 import {liftedAccent, needsYou, onAccent, soften, type Options} from '@/app-builder/options'
@@ -23,13 +23,14 @@ import {OVERLAP_WORDS} from '@/components/market-card'
 
 const PEOPLE = ['Priya Shah', 'Tom Reilly', 'Ana Costa', 'Sam Okafor', 'Leo Marsh']
 
-function Slide({kicker, title, line, items, children}: {kicker: string; title: string; line: string; items: string[]; children: ReactNode}) {
+function Slide({kicker, title, line, items, step, children}: {kicker: string; title: string; line: string; items: string[]; step?: ReactNode; children: ReactNode}) {
   return (
     <div className="deck__slide">
       <div className="deck__text">
         <span className="label">{kicker}</span>
         <h3 className="deck__title">{title}</h3>
         <p className="deck__line">{line}</p>
+        {step}
         <ul className="highlights">
           {items.map((i) => (
             <li key={i}>{i}</li>
@@ -697,17 +698,54 @@ function Growth() {
   )
 }
 
-/** How much of the deck they've seen, told to the page as it changes (BuildBar waits for the whole tour). */
+type Screen = {id: string; title: string}
+
+/** A chapter of the tour: one slide, or with `screens` a step for each screen of the prototype in it. */
+interface Chapter {
+  name: string
+  screens?: Screen[]
+  node: (walk?: Walk) => ReactNode
+}
+
+/** What a step through a prototype's screens gives its slide: the frame's tour, and the line saying where it is. */
+interface Walk {
+  tour: Tour
+  step: ReactNode
+}
+
+/** Where the tour is in a chapter's screens: which one, how far through, and the note on it. */
+function ScreenStep({screen, n, of}: {screen?: Screen; n: number; of: number}) {
+  return (
+    <div className="walk">
+      <span className="walk__count">
+        Screen {n + 1} of {of}
+      </span>
+      <strong className="walk__title">{screen?.title ?? 'Loading its screens'}</strong>
+      {of > 1 && (
+        <span className="walk__bar" aria-hidden>
+          {Array.from({length: of}, (_, i) => (
+            <i key={i} className={i <= n ? 'is-on' : undefined} />
+          ))}
+        </span>
+      )}
+      <span className="walk__hint">Tap anything on it to try it, or Next to keep going.</span>
+      {screen && <ScreenNote id={screen.id} title={screen.title} />}
+    </div>
+  )
+}
+
+/** How much of the tour they've seen, told to the page as it changes (BuildBar waits for every chapter). */
 export interface DeckProgress {
   seen: number
   total: number
 }
 
-/** With `built`, the app and the dashboard are the prototype Claude drew; without it, the quick sketch. */
 /**
- * The deck, with `intro` (the app's reveal: its icon, name, look and the phone to tap through) as
- * its first slide when given, so the finished app is one deck, not a stage and a deck under it.
- * The reveal's phone is the app, so the deck's own "The app" slide steps aside for it.
+ * The tour: with `built`, the app and the dashboard are the prototype Claude drew; without it, the
+ * quick sketch. One Next walks all of it, end to end: each screen of the landing page, the app and
+ * the dashboard is a step of its own, then what comes with it, so nothing is tapped through on its
+ * own. A tap inside a prototype moves the tour with it. With `intro` (the app's reveal: its icon,
+ * name and look), that is the first step, so the finished app is one tour, not a stage and a deck.
  */
 export function Showcase({o, gallery, built, intro, research = true}: {o: Options; gallery: Pic[]; built?: Built | null; intro?: {name: string; node: ReactNode}; research?: boolean}) {
   const parts = Object.fromEntries(whatYouGet(o).map((p) => [p.title, p.items]))
@@ -716,24 +754,36 @@ export function Showcase({o, gallery, built, intro, research = true}: {o: Option
   const pic = (n: number) => (photos.length ? photos[n % photos.length] : undefined)
   const pick = (title: string, n = 4) => (parts[title] ?? []).slice(0, n)
 
-  const landing = built?.units.filter((u) => u.id === 'landing') ?? []
+  const landing = useMemo(() => built?.units.filter((u) => u.id === 'landing') ?? [], [built])
+  const landingView = built?.plan.units[0]?.frame === 'web' ? 'web' : 'phone'
+  const hasLaptop = Boolean(built?.plan.units.some((u) => u.frame === 'laptop'))
+  const known = useMemo(
+    () => ({
+      landing: landing.length ? screensOf(landing, landingView) : undefined,
+      app: built ? screensOf(built.units, 'phone') : undefined,
+      dashboard: built && hasLaptop ? screensOf(built.units, 'laptop') : undefined,
+    }),
+    [built, landing, landingView, hasLaptop],
+  )
   const market = useMarket(built?.id, research)
-  const all = [
+  const all: Chapter[] = [
     {
       name: 'Landing page',
-      node: (
+      screens: known.landing,
+      node: (walk) => (
         <Slide
           kicker="01 · Your landing page"
           title={`Where people first meet ${o.name}`}
           line="The first thing people see decides whether they try it: your photo, your promise and how it works, so the right people start, at your own domain."
           items={pick('The app', 2)}
+          step={walk?.step}
         >
-          {landing.length && built!.plan.units[0]?.frame === 'web' ? (
+          {landing.length && landingView === 'web' ? (
             <Laptop o={o} path="">
-              <PrototypeFrame look={built!.look} units={landing} view="web" title={`${o.name}: the landing page`} />
+              <PrototypeFrame look={built!.look} units={landing} view="web" title={`${o.name}: the landing page`} tour={walk?.tour} />
             </Laptop>
           ) : landing.length ? (
-            <PrototypeFrame look={built!.look} units={landing} view="phone" title={`${o.name}: the landing page`} />
+            <PrototypeFrame look={built!.look} units={landing} view="phone" title={`${o.name}: the landing page`} tour={walk?.tour} />
           ) : (
             <AppPrototype o={o} gallery={gallery} />
           )}
@@ -742,24 +792,26 @@ export function Showcase({o, gallery, built, intro, research = true}: {o: Option
     },
     {
       name: 'The app',
-      node: (
+      screens: known.app,
+      node: (walk) => (
         <Slide
           kicker="02 · The app"
           title={`${o.name}, on every phone`}
           line={
             built
-              ? 'Every screen built around what your members came for, from signing up to reaching their goal. Tap through it as they would, and leave a note on anything you’d change.'
+              ? 'Every screen built around what your members came for, from signing up to reaching their goal, one after another as they’d meet them. Leave a note on anything you’d change.'
               : 'The landing page, onboarding and the screens people use, in your name and colour. Tap through it.'
           }
           items={[...pick('The app', 3), ...pick('Onboarding', 2)]}
+          step={walk?.step}
         >
-          {built ? <PrototypeFrame look={built.look} units={built.units} view="phone" title={`${o.name} on a phone`} notes /> : <AppPrototype o={o} gallery={gallery} />}
+          {built ? <PrototypeFrame look={built.look} units={built.units} view="phone" title={`${o.name} on a phone`} tour={walk?.tour} /> : <AppPrototype o={o} gallery={gallery} />}
         </Slide>
       ),
     },
     {
       name: 'Your market',
-      node: (
+      node: () => (
         <Slide
           kicker="03 · Your market"
           title="Who else does this, and where you win"
@@ -772,11 +824,18 @@ export function Showcase({o, gallery, built, intro, research = true}: {o: Option
     },
     {
       name: 'Dashboard',
-      node: (
-        <Slide kicker="03 · Your dashboard" title="See who needs you, before they drift away" line="Everything people do, in one place: who joined, who’s stuck and who’s waiting on a reply, so nobody falls through the cracks." items={pick('The dashboard')}>
-          {built?.plan.units.some((u) => u.frame === 'laptop') ? (
+      screens: known.dashboard,
+      node: (walk) => (
+        <Slide
+          kicker="03 · Your dashboard"
+          title="See who needs you, before they drift away"
+          line="Everything people do, in one place: who joined, who’s stuck and who’s waiting on a reply, so nobody falls through the cracks."
+          items={pick('The dashboard')}
+          step={walk?.step}
+        >
+          {built && hasLaptop ? (
             <Laptop o={o}>
-              <PrototypeFrame look={built.look} units={built.units} view="laptop" title={`${o.name}: your dashboard`} />
+              <PrototypeFrame look={built.look} units={built.units} view="laptop" title={`${o.name}: your dashboard`} tour={walk?.tour} />
             </Laptop>
           ) : (
             <Dashboard o={o} pic={pic} />
@@ -786,7 +845,7 @@ export function Showcase({o, gallery, built, intro, research = true}: {o: Option
     },
     {
       name: 'Alerts',
-      node: (
+      node: () => (
         <Slide kicker="04 · Alerts" title="Reply while it still matters" line="Sign-ups, payments and anything that needs you reach Slack, email and push the moment they happen, so people hear back while they’re still keen." items={pick('Email, notifications and sharing')}>
           <Slack o={o} icon={built?.look.style?.icon} />
         </Slide>
@@ -794,7 +853,7 @@ export function Showcase({o, gallery, built, intro, research = true}: {o: Option
     },
     {
       name: 'Marketing and support',
-      node: (
+      node: () => (
         <Slide
           kicker="05 · Marketing and support"
           title="Keep people coming back, and never leave one waiting"
@@ -807,7 +866,7 @@ export function Showcase({o, gallery, built, intro, research = true}: {o: Option
     },
     {
       name: 'Metrics',
-      node: (
+      node: () => (
         <Slide
           kicker="05 · Metrics"
           title="See what helps people succeed"
@@ -820,7 +879,7 @@ export function Showcase({o, gallery, built, intro, research = true}: {o: Option
     },
     {
       name: 'Monitoring',
-      node: (
+      node: () => (
         <Slide
           kicker="06 · Monitoring"
           title="Find what gets in people’s way, and fix it first"
@@ -833,7 +892,7 @@ export function Showcase({o, gallery, built, intro, research = true}: {o: Option
     },
     {
       name: 'Payments',
-      node: (
+      node: () => (
         <Slide kicker="07 · Payments" title="Paying is easy, so more people stay" line="Pro the way your members already pay: in the apps through the App Store and Google Play, or on the web through Stripe, a tap or two from deciding to start." items={pick('Payments')}>
           <Payments o={o} icon={built?.look.style?.icon} />
         </Slide>
@@ -841,7 +900,7 @@ export function Showcase({o, gallery, built, intro, research = true}: {o: Option
     },
     {
       name: 'Security',
-      node: (
+      node: () => (
         <Slide kicker="08 · Security and privacy" title="People trust it with what matters to them" line="Each person sees only their own, the rules live on the server, consent comes first and the legal pages come with it, so people feel safe telling it the truth." items={[...pick('Backend and data', 2), ...pick('Legal', 2)]}>
           <Security />
         </Slide>
@@ -849,7 +908,7 @@ export function Showcase({o, gallery, built, intro, research = true}: {o: Option
     },
     {
       name: 'How it runs',
-      node: (
+      node: () => (
         <Slide
           kicker="09 · How it runs"
           title="Fast and dependable, so it never gets in the way"
@@ -867,7 +926,7 @@ export function Showcase({o, gallery, built, intro, research = true}: {o: Option
     },
     {
       name: 'The stores',
-      node: (
+      node: () => (
         <Slide kicker="10 · Launch" title="Wherever your people already are" line="On the web, the App Store and Google Play from one codebase, so everyone gets the same experience, and every step to get there is taken care of." items={[...pick('Tests, deploys and the stores', 3), ...pick('Launch and handover', 2)]}>
           <Stores o={o} pic={pic} icon={built?.look.style?.icon} built={built} />
         </Slide>
@@ -875,7 +934,7 @@ export function Showcase({o, gallery, built, intro, research = true}: {o: Option
     },
     {
       name: 'Growth',
-      node: (
+      node: () => (
         <Slide
           kicker="11 · Growth, with Kurve"
           title="Get found, then keep growing"
@@ -888,46 +947,76 @@ export function Showcase({o, gallery, built, intro, research = true}: {o: Option
     },
   ]
 
-  // Numbered as they stand, so the numbers follow whichever slides there are.
-  const shown = [...(intro ? [intro] : []), ...all.filter((s) => !(intro && s.name === 'The app'))]
-  const slides = shown.map((s, i) =>
-    isValidElement<{kicker?: string}>(s.node) && s.node.type === Slide
-      ? {...s, node: cloneElement(s.node, {kicker: `${String(i + 1).padStart(2, '0')} · ${(s.node.props.kicker ?? '').replace(/^\d+ · /, '')}`})}
-      : s,
-  )
+  // Without Claude's prototype the reveal's phone is the sketch, so the deck's own sketch of the app steps aside for it.
+  const chapters: Chapter[] = [...(intro ? [{name: intro.name, node: () => intro.node}] : []), ...all.filter((c) => !(intro && !built && c.name === 'The app'))]
 
-  const [at, setAt] = useState(0)
-  // The slides they've opened: ticked in the steps, and counted, so nothing is easy to miss.
-  const [seen, setSeen] = useState<Set<number>>(() => new Set([0]))
+  // The screens a prototype told us of, where they couldn't be read from it before it loaded.
+  const [found, setFound] = useState<Record<string, Screen[]>>({})
+  const screensIn = (c: Chapter) => (c.screens?.length ? c.screens : (found[c.name] ?? []))
+  const stepsIn = (c: Chapter) => (c.screens ? Math.max(1, screensIn(c).length) : 1)
+  const total = chapters.reduce((n, c) => n + stepsIn(c), 0)
+
+  const [at, setAt] = useState({c: 0, s: 0})
+  // The steps they've opened: ticked on the chapters and counted, so nothing is easy to miss.
+  const [seen, setSeen] = useState<Set<string>>(() => new Set(['0:0']))
   const deck = useRef<HTMLElement>(null)
   const moved = useRef(false)
-  const go = (n: number) => {
+  const go = (c: number, s = 0) => {
+    if (c < 0 || c >= chapters.length) return
+    const step = Math.min(Math.max(0, s), stepsIn(chapters[c]) - 1)
     moved.current = true
-    const next = (n + slides.length) % slides.length
-    setAt(next)
-    setSeen((had) => new Set(had).add(next))
+    setAt({c, s: step})
+    setSeen((had) => new Set(had).add(`${c}:${step}`))
   }
-  const goRef = useRef(go)
-  goRef.current = go
-  const atRef = useRef(at)
-  atRef.current = at
+  const isLast = at.c === chapters.length - 1 && at.s >= stepsIn(chapters[at.c]) - 1
+  const next = () => (at.s + 1 < stepsIn(chapters[at.c]) ? go(at.c, at.s + 1) : at.c + 1 < chapters.length ? go(at.c + 1) : openBuild())
+  const back = () => (at.s > 0 ? go(at.c, at.s - 1) : at.c > 0 ? go(at.c - 1, stepsIn(chapters[at.c - 1]) - 1) : undefined)
+  const nextRef = useRef(next)
+  nextRef.current = next
 
   useEffect(() => {
-    const onNext = () => goRef.current(atRef.current + 1)
+    const onNext = () => nextRef.current()
     window.addEventListener('fohm:deck-next', onNext)
     return () => window.removeEventListener('fohm:deck-next', onNext)
   }, [])
 
+  const seenSteps = chapters.reduce((n, c, i) => n + Array.from({length: stepsIn(c)}, (_, s) => seen.has(`${i}:${s}`)).filter(Boolean).length, 0)
+  const opened = chapters.filter((_, i) => seen.has(`${i}:0`)).length
+  const done = (i: number) => Array.from({length: stepsIn(chapters[i])}, (_, s) => seen.has(`${i}:${s}`)).every(Boolean)
   useEffect(() => {
-    window.dispatchEvent(new CustomEvent<DeckProgress>('fohm:deck-progress', {detail: {seen: seen.size, total: slides.length}}))
-  }, [seen, slides.length])
+    window.dispatchEvent(new CustomEvent<DeckProgress>('fohm:deck-progress', {detail: {seen: opened, total: chapters.length}}))
+  }, [opened, chapters.length])
 
-  // On a phone, a new slide starts in view: its tab scrolled into the row, and the deck's top on screen if it had scrolled away.
+  // On a phone, a new step starts in view: its chapter scrolled into the row, and the deck's top on screen if it had scrolled away.
   useEffect(() => {
     if (!moved.current) return
     deck.current?.querySelector('.deck__dots .is-on')?.scrollIntoView({block: 'nearest', inline: 'center', behavior: 'smooth'})
     if ((deck.current?.getBoundingClientRect().top ?? 0) < 0) deck.current?.scrollIntoView({block: 'start', behavior: 'smooth'})
   }, [at])
+
+  const chapter = chapters[at.c]
+  const screens = screensIn(chapter)
+  const walk: Walk | undefined = chapter.screens
+    ? {
+        tour: {
+          at: screens[at.s]?.id,
+          // A tap inside the prototype takes the tour to the screen it opened.
+          onAt: (id) => {
+            const s = screensIn(chapter).findIndex((x) => x.id === id)
+            if (s >= 0 && s !== at.s) go(at.c, s)
+          },
+          onScreens: chapter.screens.length ? undefined : (list) => setFound((had) => ({...had, [chapter.name]: list})),
+        },
+        step: <ScreenStep screen={screens[at.s]} n={at.s} of={stepsIn(chapter)} />,
+      }
+    : undefined
+  // Numbered as they stand, so the numbers follow whichever chapters there are.
+  const raw = chapter.node(walk)
+  const node =
+    isValidElement<{kicker?: string}>(raw) && raw.type === Slide
+      ? cloneElement(raw, {kicker: `${String(at.c + 1).padStart(2, '0')} · ${(raw.props.kicker ?? '').replace(/^\d+ · /, '')}`})
+      : raw
+  const nextName = at.s + 1 < stepsIn(chapter) ? (screens[at.s + 1]?.title ?? 'the next screen') : chapters[at.c + 1]?.name
 
   const vars = {
     '--x-accent': o.accent,
@@ -947,42 +1036,48 @@ export function Showcase({o, gallery, built, intro, research = true}: {o: Option
       aria-label={`What ${o.name} comes with`}
       onKeyDown={(e) => {
         if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
-        if (e.key === 'ArrowRight') go(at + 1)
-        if (e.key === 'ArrowLeft') go(at - 1)
+        if (e.key === 'ArrowRight') next()
+        if (e.key === 'ArrowLeft') back()
       }}
     >
-      <nav className="deck__dots" aria-label={`The tour: ${seen.size} of ${slides.length} seen`}>
-        {slides.map((s, i) => (
+      <nav className="deck__dots" aria-label={`The tour: ${seenSteps} of ${total} seen`}>
+        {chapters.map((c, i) => (
           <button
-            key={s.name}
+            key={c.name}
             type="button"
-            className={`${i === at ? 'is-on' : ''}${seen.has(i) ? ' is-seen' : ' is-new'}`}
-            aria-current={i === at ? 'step' : undefined}
+            className={`${i === at.c ? 'is-on' : ''}${done(i) ? ' is-seen' : seen.has(`${i}:0`) ? '' : ' is-new'}`}
+            aria-current={i === at.c ? 'step' : undefined}
             onClick={() => go(i)}
           >
             <span className="deck__step" aria-hidden>
-              {seen.has(i) && i !== at ? '✓' : i + 1}
+              {done(i) && i !== at.c ? '✓' : i + 1}
             </span>
-            {s.name}
-            {!seen.has(i) && <span className="sr-only"> (not seen yet)</span>}
+            {c.name}
+            {i === at.c && stepsIn(c) > 1 && (
+              <span className="deck__sub">
+                {at.s + 1}/{stepsIn(c)}
+              </span>
+            )}
+            {!seen.has(`${i}:0`) && <span className="sr-only"> (not seen yet)</span>}
           </button>
         ))}
       </nav>
       <div className="deck__stage" aria-live="polite">
-        {slides[at].node}
+        {/* A chapter starts afresh, so one prototype's frame is never handed the next one's screens. */}
+        <Fragment key={at.c}>{node}</Fragment>
       </div>
       <div className="deck__nav">
-        <button type="button" className="deck__back" onClick={() => go(at - 1)} disabled={at === 0}>
+        <button type="button" className="deck__back" onClick={back} disabled={at.c === 0 && at.s === 0}>
           ← Back
         </button>
         <span className="deck__count">
           <span className="deck__progress" aria-hidden>
-            <i style={{width: `${(seen.size / slides.length) * 100}%`}} />
+            <i style={{width: `${(seenSteps / total) * 100}%`}} />
           </span>
-          {seen.size === slides.length ? 'All seen' : `${seen.size} of ${slides.length} seen`}
+          {seenSteps >= total ? 'All seen' : `${seenSteps} of ${total} seen`}
         </span>
-        <button type="button" className="deck__next" onClick={() => (at === slides.length - 1 ? openBuild() : go(at + 1))}>
-          {at === slides.length - 1 ? 'Build it with me' : <>Next: {slides[at + 1].name}</>} <Arrow />
+        <button type="button" className="deck__next" onClick={next}>
+          {isLast ? 'Build it with me' : <>Next: {nextName}</>} <Arrow />
         </button>
       </div>
     </section>

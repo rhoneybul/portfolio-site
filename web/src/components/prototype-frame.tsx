@@ -24,9 +24,39 @@ function useWidth() {
   return [ref, width] as const
 }
 
-/** With `notes`, a box beside the screens takes the visitor's note on the screen showing (prototype-notes.ts). */
-export function PrototypeFrame({look, units, view, title, notes = false}: {look: Look; units: Drawn[]; view: Frame; title: string; notes?: boolean}) {
-  const doc = useMemo(() => prototypeDocument({look, units, view}), [look, units, view])
+/** The tour driving a frame: the screen to show, and where a tap inside it went. */
+export interface Tour {
+  at?: string
+  onAt: (id: string) => void
+  /** The screens it found, for a prototype whose screens can't be read before it loads (screensOf). */
+  onScreens?: (list: {id: string; title: string}[]) => void
+}
+
+/**
+ * With `notes`, a box beside the screens takes the visitor's note on the screen showing
+ * (prototype-notes.ts). With `tour`, the deck moves it from screen to screen and hears where a tap
+ * went, so it has no list of its own; `bare` shows the device alone.
+ */
+export function PrototypeFrame({
+  look,
+  units,
+  view,
+  title,
+  notes = false,
+  tour,
+  bare = false,
+}: {
+  look: Look
+  units: Drawn[]
+  view: Frame
+  title: string
+  notes?: boolean
+  tour?: Tour
+  bare?: boolean
+}) {
+  // It opens on the screen the tour is at, so coming back to it never starts it over.
+  const [start] = useState(tour?.at ?? '')
+  const doc = useMemo(() => prototypeDocument({look, units, view, start}), [look, units, view, start])
   const frame = useRef<HTMLIFrameElement>(null)
   const [box, width] = useWidth()
   const [screens, setScreens] = useState<{id: string; title: string}[]>([])
@@ -34,20 +64,42 @@ export function PrototypeFrame({look, units, view, title, notes = false}: {look:
   const [round, setRound] = useState(0)
   const {w, h} = SIZE[view]
   const scale = width ? Math.min(1, width / w) : 0
+  const noted = useNotes()
+  const onAt = useRef(tour?.onAt)
+  onAt.current = tour?.onAt
+  const onScreens = useRef(tour?.onScreens)
+  onScreens.current = tour?.onScreens
+  const wanted = tour?.at
+  const wantedRef = useRef(wanted)
+  wantedRef.current = wanted
+
+  const go = (id: string) => frame.current?.contentWindow?.postMessage({fohm: 'go', id}, '*')
 
   useEffect(() => {
     const hear = (e: MessageEvent) => {
       if (e.source !== frame.current?.contentWindow) return
       const d = e.data as {fohm?: string; id?: string; list?: {id: string; title: string}[]}
-      if (d?.fohm === 'screens' && Array.isArray(d.list)) setScreens(d.list.slice(0, 60).map((s) => ({id: String(s.id), title: String(s.title).slice(0, 60)})))
-      if (d?.fohm === 'at' && typeof d.id === 'string') setAt(d.id)
+      if (d?.fohm === 'screens' && Array.isArray(d.list)) {
+        const list = d.list.slice(0, 60).map((s) => ({id: String(s.id), title: String(s.title).slice(0, 60)}))
+        setScreens(list)
+        onScreens.current?.(list)
+        // The tour may have moved on while it loaded.
+        if (wantedRef.current) go(wantedRef.current)
+      }
+      if (d?.fohm === 'at' && typeof d.id === 'string') {
+        setAt(d.id)
+        onAt.current?.(d.id)
+      }
     }
     window.addEventListener('message', hear)
     return () => window.removeEventListener('message', hear)
   }, [])
 
-  const go = (id: string) => frame.current?.contentWindow?.postMessage({fohm: 'go', id}, '*')
-  const noted = useNotes()
+  useEffect(() => {
+    if (wanted && wanted !== at) go(wanted)
+    // Only a move of the tour sends it on; a tap inside has already put it there.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wanted])
   const here = screens.find((s) => s.id === at)
 
   return (
@@ -67,7 +119,7 @@ export function PrototypeFrame({look, units, view, title, notes = false}: {look:
           )}
         </div>
       </div>
-      {screens.length > 1 && (
+      {!tour && !bare && screens.length > 1 && (
         <div className="gen__side">
           <nav className="gen__screens" aria-label={`${title}: screens`}>
             {screens.map((s) => (
@@ -85,27 +137,34 @@ export function PrototypeFrame({look, units, view, title, notes = false}: {look:
               Start again
             </button>
           </nav>
-          {notes && here && (
-            <label className="gen__note">
-              <span className="gen__note-title">Feedback on this screen: “{here.title}”</span>
-              <span className="gen__note-help">Tell Rob what you’d change or keep here. It’s sent with your app when you build it with him.</span>
-              <textarea
-                rows={3}
-                maxLength={600}
-                placeholder="e.g. Make the sign-in buttons bigger, and lead with Apple"
-                value={noted[here.id]?.text ?? ''}
-                onChange={(e) => setNote(here.id, here.title, e.target.value)}
-              />
-              {Object.keys(noted).length > 0 && (
-                <em>
-                  {Object.keys(noted).length} {Object.keys(noted).length === 1 ? 'note' : 'notes'} so far, sent with your app
-                </em>
-              )}
-            </label>
-          )}
+          {notes && here && <ScreenNote id={here.id} title={here.title} />}
         </div>
       )}
     </div>
+  )
+}
+
+/** The visitor's note on one screen, sent with their app when they build it with Rob (prototype-notes.ts). */
+export function ScreenNote({id, title}: {id: string; title: string}) {
+  const noted = useNotes()
+  const count = Object.keys(noted).length
+  return (
+    <label className="gen__note">
+      <span className="gen__note-title">Feedback on this screen: “{title}”</span>
+      <span className="gen__note-help">Tell Rob what you’d change or keep here. It’s sent with your app when you build it with him.</span>
+      <textarea
+        rows={3}
+        maxLength={600}
+        placeholder="e.g. Make the sign-in buttons bigger, and lead with Apple"
+        value={noted[id]?.text ?? ''}
+        onChange={(e) => setNote(id, title, e.target.value)}
+      />
+      {count > 0 && (
+        <em>
+          {count} {count === 1 ? 'note' : 'notes'} so far, sent with your app
+        </em>
+      )}
+    </label>
   )
 }
 

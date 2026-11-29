@@ -19,6 +19,7 @@ import type {Style} from '@/app-builder/prototype-doc'
  * phone come up one after another, with a way to have it built right beside it. The page is taken
  * to the stage's top once, without a scroll animation, so nothing slides about under the reveal.
  * What Claude decided waits, folded, under it. Without Claude's prototype, `sketch` is the phone.
+ * The phone is a first look: the tour after it walks every screen, one Next at a time.
  */
 export function AppReveal({
   options,
@@ -102,7 +103,7 @@ export function AppReveal({
             )}
           </div>
         </div>
-        <div className="reveal__phone">{phone.length ? <PrototypeFrame look={app!.look} units={phone} view="phone" title={`${options.name} on a phone`} notes /> : sketch}</div>
+        <div className="reveal__phone">{phone.length ? <PrototypeFrame look={app!.look} units={phone} view="phone" title={`${options.name} on a phone`} bare /> : sketch}</div>
       </section>
 
       {app && app.plan.decisions.length > 0 && (
