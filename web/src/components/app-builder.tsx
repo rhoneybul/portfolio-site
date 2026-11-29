@@ -128,8 +128,11 @@ export function AppBuilder({whatsapp, bookingUrl, className, paused}: {
     // The chat's window comes into view as the conversation starts, then the page stays where it is.
     if (at === 0 && !thinking) top.current?.scrollIntoView({block: 'nearest', behavior: 'smooth'})
     // The newest message stays in view as the conversation grows, inside the window.
+    // With something long under it (the name round), the question stays at the top instead of scrolling past.
     const el = log.current
-    if (el) el.scrollTo({top: el.scrollHeight, behavior: at > 0 || thinking ? 'smooth' : 'auto'})
+    const now = latest.current
+    const under = el && now ? now.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop - 12 : Infinity
+    if (el) el.scrollTo({top: Math.min(el.scrollHeight, under), behavior: at > 0 || thinking ? 'smooth' : 'auto'})
   }, [at, phase, thinking])
 
   // Photos for every slot, found from what they told us: the photo step's searches, then each goal.
@@ -462,25 +465,30 @@ export function AppBuilder({whatsapp, bookingUrl, className, paused}: {
             </span>
           </div>
         )}
+        {/* The name round, in the conversation under its question: the reply at the foot holds only Yes and No, so it fits a phone. */}
+        {!thinking && q.key === 'nameSure' && (
+          <div className="chat__name">
+            {q.key === 'nameSure' && answers.name?.trim() && (
+              <NameCheckPanel name={answers.name.trim()} onChecked={(summary) => setAnswers((a) => ({...a, nameCheck: summary}))} />
+            )}
+            {q.key === 'nameSure' && (
+              <NameIdeas
+                answers={answers}
+                onPick={(idea) => {
+                  if (thinking) return
+                  const given = {...answers, name: idea.name, nameSure: 'yes', nameCheck: idea.check ? summaryOf(idea.check) : ''}
+                  setAnswers(given)
+                  setError(null)
+                  void forward(given)
+                }}
+              />
+            )}
+          </div>
+        )}
       </div>
 
       {!thinking && (
         <form className="chat__reply builder__ask" onSubmit={next} aria-labelledby={`ask-${q.key}`}>
-          {q.key === 'nameSure' && answers.name?.trim() && (
-            <NameCheckPanel name={answers.name.trim()} onChecked={(summary) => setAnswers((a) => ({...a, nameCheck: summary}))} />
-          )}
-          {q.key === 'nameSure' && (
-            <NameIdeas
-              answers={answers}
-              onPick={(idea) => {
-                if (thinking) return
-                const given = {...answers, name: idea.name, nameSure: 'yes', nameCheck: idea.check ? summaryOf(idea.check) : ''}
-                setAnswers(given)
-                setError(null)
-                void forward(given)
-              }}
-            />
-          )}
           {q.choices ? (
             <div className="builder__kinds" role={q.multi ? 'group' : 'radiogroup'} aria-labelledby={`ask-${q.key}`}>
               {q.choices.map((c) => {
