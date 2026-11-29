@@ -7,7 +7,7 @@ import {SiteFooter} from '@/components/site-footer'
 import {Showcase} from '@/components/showcase'
 import {CopyButton} from '@/components/copy-button'
 import {QUESTIONS, SECTIONS, asked, resolveOptions} from '@/app-builder/options'
-import {briefOf, prototypeUrlOf, readSubmission} from '@/app-builder/submissions'
+import {briefOf, prototypeUrlOf, readSubmission, savedNotes} from '@/app-builder/submissions'
 import {siteUrl} from '@/site-url'
 import {keyedUrl} from '@/app-builder/owner'
 import {fromCommand} from '@/app-builder/prompt'
@@ -25,7 +25,9 @@ export default async function SubmissionPage({params}: {params: Promise<{id: str
   const [s, settings] = await Promise.all([readSubmission(id), getSettings()])
   if (!s) notFound()
   const {options} = resolveOptions(s.answers)
-  const brief = await briefOf(s)
+  const [brief, notes] = await Promise.all([briefOf(s), savedNotes(s).catch(() => null)])
+  // The notes as last typed, else those sent with their details (a submission from before notes were saved as typed).
+  const notesOnScreens = notes?.text || s.contact?.notes
   const prototype = prototypeUrlOf(s)
   // Claude can't type the password: the link it reads is keyed to the brief alone.
   const briefUrl = await keyedUrl(`${siteUrl}/app-builder/submissions/${id}/brief`)
@@ -47,7 +49,6 @@ export default async function SubmissionPage({params}: {params: Promise<{id: str
               <p>
                 <strong>{s.contact.name || 'No name given'}</strong> · <a href={`mailto:${s.contact.email}`}>{s.contact.email}</a>
                 {s.contact.note && <span className="submission__note">“{s.contact.note}”</span>}
-                {s.contact.notes && <span className="submission__note submission__notes">{s.contact.notes}</span>}
               </p>
             ) : null}
             {s.answers.email && (
@@ -76,6 +77,18 @@ export default async function SubmissionPage({params}: {params: Promise<{id: str
               </li>
             </ol>
           </div>
+
+          {notesOnScreens && (
+            <div className="submission__block">
+              <h2 className="manifest__title">Their notes on the screens</h2>
+              {notes && <span className="label">Saved as they typed · last {when.format(new Date(notes.at))}</span>}
+              <ul className="submission__screen-notes">
+                {notesOnScreens.split('\n').filter(Boolean).map((line, i) => (
+                  <li key={i}>{line}</li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           <div className="submission__block">
             <h2 className="manifest__title">Their answers</h2>

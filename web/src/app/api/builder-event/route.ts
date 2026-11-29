@@ -1,15 +1,16 @@
 import {NextResponse} from 'next/server'
 import {QUESTIONS, resolveOptions, type Answers} from '@/app-builder/options'
 import {appRows, message, toSlack} from '@/app-builder/slack'
-import {saveSubmission, submissionsOn} from '@/app-builder/submissions'
+import {saveNotes, saveSubmission, submissionsOn} from '@/app-builder/submissions'
 import {isPrototypeId} from '@/app-builder/prototypes'
 import {siteUrl} from '@/site-url'
 
 /**
  * What people do in the app builder, for Fohm only. A finished build and a lead are saved whole
  * (app-builder/submissions.ts) and the Fohm Slack channel gets a summary with a link to the
- * submission's page, where the brief for Claude is. A tap on WhatsApp is just a ping. Nothing
- * comes back to the visitor but ok.
+ * submission's page, where the brief for Claude is. A tap on WhatsApp is just a ping. Notes on
+ * the prototype's screens are saved as they're typed, under the prototype's id, with no ping
+ * (the submission's page shows them). Nothing comes back to the visitor but ok.
  */
 const EVENTS = {
   used: ':hammer_and_wrench: Someone built an app in the app builder',
@@ -35,6 +36,7 @@ export async function POST(request: Request) {
     /** A message's call: when it's booked for. */
     when?: string
   } | null
+  if (body?.event === 'notes') return notes(body)
   const event = body?.event as keyof typeof EVENTS
   if (!event || !(event in EVENTS)) return NextResponse.json({error: 'Unknown event.'}, {status: 400})
   // The form's hidden field: a person never fills it in.
@@ -98,4 +100,22 @@ export async function POST(request: Request) {
     ),
   )
   return NextResponse.json({ok: true})
+}
+
+// When each prototype's notes were last saved: the page waits for a pause in typing, so this only stops a loop.
+const notesSaved = new Map<string, number>()
+
+async function notes(body: {prototype?: string; contact?: {notes?: string}}) {
+  const prototype = String(body.prototype ?? '')
+  if (!isPrototypeId(prototype)) return NextResponse.json({error: 'Unknown prototype.'}, {status: 400})
+  if (!submissionsOn()) return NextResponse.json({ok: true, saved: false})
+  if (Date.now() - (notesSaved.get(prototype) ?? 0) < 500) return NextResponse.json({error: 'Too soon.'}, {status: 429})
+  notesSaved.set(prototype, Date.now())
+  try {
+    await saveNotes(prototype, String(body.contact?.notes ?? '').trim().slice(0, 4000))
+  } catch (error) {
+    console.error('[builder] notes', error)
+    return NextResponse.json({error: 'Not saved.'}, {status: 500})
+  }
+  return NextResponse.json({ok: true, saved: true})
 }

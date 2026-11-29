@@ -146,14 +146,14 @@ export function PrototypeFrame({
   )
 }
 
-/** The visitor's note on one screen, sent with their app when they build it with Rob (prototype-notes.ts). */
+/** The visitor's note on one screen, saved for Rob as they type it (prototype-notes.ts). */
 export function ScreenNote({id, title}: {id: string; title: string}) {
   const noted = useNotes()
   const count = Object.keys(noted).length
   return (
     <label className="gen__note">
       <span className="gen__note-title">Feedback on this screen: “{title}”</span>
-      <span className="gen__note-help">Tell Rob what you’d change or keep here. It’s sent with your app when you build it with him.</span>
+      <span className="gen__note-help">Tell Rob what you’d change or keep here. It’s saved for him as you type.</span>
       <textarea
         rows={3}
         maxLength={600}
@@ -163,7 +163,7 @@ export function ScreenNote({id, title}: {id: string; title: string}) {
       />
       {count > 0 && (
         <em>
-          {count} {count === 1 ? 'note' : 'notes'} so far, sent with your app
+          {count} {count === 1 ? 'note' : 'notes'} so far, saved for Rob
         </em>
       )}
     </label>

@@ -54,6 +54,8 @@ export interface BriefLinks {
   briefJson?: string
   /** The subject researched while they answered (subject.ts's subjectSaid), when it was found. */
   subject?: string
+  /** The visitor's notes on the prototype's screens, a screen to a line (components/prototype-notes.ts). */
+  notes?: string
 }
 
 /** Where people use it, as what to build: the template makes the web app and the store apps from one codebase. */
@@ -65,7 +67,7 @@ function platformsLine(o: Options) {
   return 'People use it in the iPhone and Android apps and on the web: every feature works the same in both, the landing page leads with the App Store and Google Play, and the web app is a quiet link under them.'
 }
 
-export function claudePrompt(o: Options, raw: Answers, {prototype: prototypeUrl, briefJson, subject}: BriefLinks = {}) {
+export function claudePrompt(o: Options, raw: Answers, {prototype: prototypeUrl, briefJson, subject, notes}: BriefLinks = {}) {
   const shown = asked(raw)
   const answered = (key: string) => {
     const q = QUESTIONS.find((x) => x.key === key)!
@@ -140,6 +142,21 @@ ${
 The app builder researched the subject my app is about from the web while I answered: what an expert in it knows. Use it through the new-app skill (reference/discovery.md, *Know the subject*): offer its real sessions, goals and tests back to me as picks, and build the programs, onboarding and catalogues from it, checking each against its sources first. My answers above win where they differ.
 
 ${subject}
+`
+      : ''
+  }${
+    notes?.trim()
+      ? `
+## My notes on the prototype
+
+I tapped through the app builder's prototype and wrote these on its screens, a screen to a line. Make each change in the real prototype, or tell me in a line why not, before I approve it.
+
+${notes
+  .split('\n')
+  .map((line) => line.replace(/<[^>]*>/g, '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim())
+  .filter(Boolean)
+  .map((line) => `- ${line}`)
+  .join('\n')}
 `
       : ''
   }
