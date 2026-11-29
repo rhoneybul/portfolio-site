@@ -5,11 +5,11 @@ import {getSettings} from '@/sanity/settings'
 import {TopBar} from '@/components/top-bar'
 import {SiteFooter} from '@/components/site-footer'
 import {SharedApp} from '@/components/shared-app'
-import {expired, readShare} from '@/app-builder/mcp-build'
+import {readShare} from '@/app-builder/mcp-build'
 import {LINK_DAYS} from '@/app-builder/email'
 import {BookCall} from '@/components/book-call'
 import {AppsSignIn} from '@/components/apps-sign-in'
-import {DEVICE, SESSION, mayOpen} from '@/app-builder/visitor'
+import {DEVICE, SESSION, mayOpen, runOut} from '@/app-builder/visitor'
 import {cookies} from 'next/headers'
 import {readPrototype} from '@/app-builder/prototypes'
 
@@ -24,7 +24,10 @@ export default async function SharedAppPage({params, searchParams}: {params: Pro
   const [{id}, {embed}] = await Promise.all([params, searchParams])
   const share = await readShare(id)
   if (!share) notFound()
-  if (expired(share)) {
+  const jar = await cookies()
+  const c = {session: jar.get(SESSION)?.value, device: jar.get(DEVICE)?.value}
+  // Its own email or browser can always open it again (Your apps); anyone else's link lasts LINK_DAYS.
+  if (runOut(share, c)) {
     const settings = await getSettings().catch(() => null)
     return (
       <>
@@ -35,7 +38,7 @@ export default async function SharedAppPage({params, searchParams}: {params: Pro
               <span className="label">This link has expired</span>
               <h2 className="intro__title">Links to a designed app last {LINK_DAYS} days</h2>
               <p className="intro__lead">
-                This one has run out. Design it again in a few minutes, or book a free call and I’ll take you through it, and how to build it for real.
+                This one has run out. If you designed it, sign in from <a href="/app-builder/mine">Your apps</a> to open it again. Or design it again in a few minutes, or book a free call and I’ll take you through it, and how to build it for real.
               </p>
               <div className="interest__actions">
                 <a className="btn btn-primary" href="/app-builder">
@@ -50,8 +53,7 @@ export default async function SharedAppPage({params, searchParams}: {params: Pro
       </>
     )
   }
-  const jar = await cookies()
-  if (!mayOpen(share, {session: jar.get(SESSION)?.value, device: jar.get(DEVICE)?.value})) {
+  if (!mayOpen(share, c)) {
     const settings = await getSettings().catch(() => null)
     return (
       <>

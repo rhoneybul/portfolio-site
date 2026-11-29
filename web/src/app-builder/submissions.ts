@@ -12,7 +12,8 @@ import {resolveOptions, type Answers} from './options'
 import {siteUrl} from '@/site-url'
 import {keyedUrl} from './owner'
 import {plain} from './next-question'
-import {readSubject} from './prototypes'
+import {readPrototype, readScreenNotes, readSubject} from './prototypes'
+import {notesFromLines, notesInOrder, prototypeBrief, screensIn, type BriefNote, type PrototypeBrief} from './prototype-brief'
 import {subjectKey, subjectSaid} from './subject'
 
 export interface Contact {
@@ -75,8 +76,8 @@ export async function saveNotes(prototype: string, text: string) {
   await put(notesPath(prototype), JSON.stringify(n), {access: 'private', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true})
 }
 
-/** The notes saved on a submission's prototype as they were typed, when there are any. */
-export async function savedNotes(s: Submission): Promise<SavedNotes | null> {
+/** The notes saved on a prototype whole as they were typed (before they were kept a screen at a time), when there are any. */
+export async function savedNotes(s: Pick<Submission, 'prototype'>): Promise<SavedNotes | null> {
   if (!s.prototype || !isId(s.prototype) || !submissionsOn()) return null
   const found = await get(notesPath(s.prototype), {access: 'private', useCache: false})
   if (!found?.stream) return null
@@ -124,15 +125,41 @@ async function subjectOf(s: Submission) {
   return `${subjectSaid(found)}${sources ? `\n\nSources:\n${sources}` : ''}`
 }
 
-/** Their notes on the prototype's screens: as last typed, else those sent with their details (from before notes were saved as typed). */
-export async function notesOf(s: Submission) {
-  const saved = await savedNotes(s).catch(() => null)
-  return saved?.text || s.contact?.notes || ''
+/**
+ * The prototype they tapped through, and their notes on its screens: as kept a screen at a time,
+ * else as last sent whole (the notes saved as typed before that, or those sent with their details).
+ * The notes are the prototype's, so every submission of one prototype shows the latest.
+ */
+export async function drawnOf(s: Submission): Promise<{drawn?: PrototypeBrief; notes: BriefNote[]}> {
+  const [saved, kept] = await Promise.all([
+    s.prototype ? readPrototype(s.prototype).catch(() => null) : null,
+    s.prototype ? readScreenNotes(s.prototype).catch(() => []) : [],
+  ])
+  const screens = saved ? screensIn(saved.job, saved.units) : []
+  let notes = notesInOrder(kept, screens)
+  if (!notes.length) {
+    const sentWhole = await savedNotes(s).catch(() => null)
+    notes = notesFromLines(sentWhole?.text || s.contact?.notes || '', screens)
+  }
+  return {drawn: saved ? prototypeBrief(saved.job, saved.units, () => notes) : undefined, notes}
+}
+
+/**
+ * A prototype's notes as the visitor sees them again (Your apps, the prototype opened again): kept a
+ * screen at a time, else those it saved whole before, matched to their screens by title.
+ */
+export async function notesOfPrototype(prototype: string): Promise<BriefNote[]> {
+  const kept = await readScreenNotes(prototype).catch(() => [])
+  if (kept.length) return kept.map(({screen, title, text}) => ({screen, title, text}))
+  const sentWhole = await savedNotes({prototype}).catch(() => null)
+  if (!sentWhole?.text) return []
+  const saved = await readPrototype(prototype).catch(() => null)
+  return notesFromLines(sentWhole.text, saved ? screensIn(saved.job, saved.units) : [])
 }
 
 /** The brief to give Claude, made from what was saved. */
 export async function briefOf(s: Submission) {
-  return claudePrompt(resolveOptions(s.answers).options, s.answers, {...(await linksOf(s)), subject: await subjectOf(s), notes: await notesOf(s)})
+  return claudePrompt(resolveOptions(s.answers).options, s.answers, {...(await linksOf(s)), subject: await subjectOf(s), ...(await drawnOf(s))})
 }
 
 /** The keyed link to the brief's markdown: what a Claude session is handed to build the app from. */
@@ -147,7 +174,7 @@ export const keyedBriefUrl = (s: Submission) => keyedUrl(briefUrl(s))
 export async function briefJson(s: Submission) {
   const {options} = resolveOptions(s.answers)
   const {email: _email, ...answers} = s.answers
-  const {prototype} = await linksOf(s)
+  const [{prototype}, {drawn, notes}] = await Promise.all([linksOf(s), drawnOf(s)])
   return {
     fohm: 'app-builder-brief',
     version: 1,
@@ -155,6 +182,9 @@ export async function briefJson(s: Submission) {
     options: scaffoldOptions(options),
     answers,
     ...(prototype ? {prototype} : {}),
-    brief: claudePrompt(options, s.answers, {prototype, subject: await subjectOf(s), notes: await notesOf(s)}),
+    // The prototype part by part with its screens, and the owner's notes on them: kept in the new app as docs/PROTOTYPE.md.
+    ...(drawn ? {plan: {summary: drawn.summary, decisions: drawn.decisions, units: drawn.units}, screens: drawn.screens} : {}),
+    notes,
+    brief: claudePrompt(options, s.answers, {prototype, subject: await subjectOf(s), drawn, notes}),
   }
 }

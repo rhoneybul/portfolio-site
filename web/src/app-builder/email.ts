@@ -5,6 +5,7 @@
  * its link. Server only.
  */
 import {esc} from './slack'
+import {siteUrl} from '@/site-url'
 
 export const emailOn = () => Boolean(process.env.RESEND_API_KEY && sender())
 
@@ -61,7 +62,7 @@ export function readyEmail({name, url, drawn, bookingUrl}: {name: string; url: s
       ? `Claude has finished designing ${name}: the landing page, onboarding, the screens your members use and your dashboard.`
       : `Claude couldn’t finish every screen of ${name} this time, so here is the quick sketch of it, with everything behind it.`,
     `Open it here: ${url}`,
-    `The link works for ${LINK_DAYS} days, and opens only for this email address: it signs you in as you open it. Anyone else is asked to sign in with it.`,
+    `The link opens only for this email address, and signs you in as you open it. Anyone else is asked to sign in with it. Your app stays in Your apps (${siteUrl}/app-builder/mine), with your notes on it, for as long as you want it.`,
     ...(bookingUrl ? [`When you want to build it for real, book a free call: ${bookingUrl}`] : []),
     'Rob, Fohm',
   ]

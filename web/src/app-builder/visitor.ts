@@ -9,7 +9,7 @@
 import {createHash, createHmac, timingSafeEqual} from 'node:crypto'
 import {get, put} from '@vercel/blob'
 import {submissionsOn} from './submissions'
-import {emailOn} from './email'
+import {LINK_DAYS, emailOn} from './email'
 import type {Share} from './mcp-build'
 
 export const SESSION = 'fohm_apps_email'
@@ -55,13 +55,24 @@ export const deviceCookie = (cookie: string | undefined, id: string) => seal('de
 /** Whether links are private at all: only once email can sign people in. */
 export const privateLinks = () => emailOn()
 
-/** Whether these cookies may open this app. */
-export function mayOpen(share: Share, cookies: {session?: string; device?: string}) {
-  if (!share.owner || !privateLinks()) return true
+type Jar = {session?: string; device?: string}
+
+/** Whether these cookies are the app's own: the browser that designed it, or the email it was designed with, signed in. */
+export function ownsHere(share: Share, cookies: Jar) {
+  if (!share.owner) return false
   if (appsHere(cookies.device).includes(share.id)) return true
   const email = emailOfSession(cookies.session)
   return Boolean(email && emailKey(email) === share.owner)
 }
+
+/** Whether these cookies may open this app. */
+export const mayOpen = (share: Share, cookies: Jar) => !share.owner || !privateLinks() || ownsHere(share, cookies)
+
+/**
+ * Whether the app's link has run out for these cookies. It never does for its own email or browser,
+ * so the apps someone designed stay in Your apps with their notes; anyone else's link lasts LINK_DAYS.
+ */
+export const runOut = (share: Share, cookies: Jar) => Date.now() - Date.parse(share.at) > LINK_DAYS * 86_400_000 && !ownsHere(share, cookies)
 
 // ---------- Each email's apps ----------
 

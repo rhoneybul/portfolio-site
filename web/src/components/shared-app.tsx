@@ -69,7 +69,7 @@ export function SharedApp({
           <div>
             <span className="label">Claude is designing your app</span>
             <h2 className="ready__name">{options.name}</h2>
-            <p className="ready__line">Every screen, from your answers. Usually 4 to 6 minutes. You can leave and come back: this link keeps it for a week.</p>
+            <p className="ready__line">Every screen, from your answers. Usually 4 to 6 minutes. You can leave and come back to this link.</p>
           </div>
         </header>
         <ol className="building__steps" aria-live="polite">
@@ -125,7 +125,7 @@ export function SharedApp({
     <div className="builder builder--built">
       <Showcase o={options} gallery={photos} built={built} intro={{name: 'Your app', node: <AppReveal options={options} app={built} answers={answers} onIcon={(icon) => setBuilt((b) => (b ? withIcon(b, icon) : b))} sketch={<AppPrototype o={options} gallery={photos} />} />}} />
       {interest}
-      <BuildDialog answers={answers} prototype={built?.id} name={options.name} accent={options.accent} icon={built?.look.style?.icon} tagline={options.tagline} bookingUrl={bookingUrl} builderRef={id} from="app-builder-mcp" />
+      <BuildDialog answers={answers} prototype={built?.id} build={id} name={options.name} accent={options.accent} icon={built?.look.style?.icon} tagline={options.tagline} bookingUrl={bookingUrl} builderRef={id} from="app-builder-mcp" />
       <BuildBar name={options.name} accent={options.accent} />
     </div>
   )

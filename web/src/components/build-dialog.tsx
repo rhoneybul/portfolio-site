@@ -4,7 +4,7 @@ import {useEffect, useRef, useState, type FormEvent} from 'react'
 import {Arrow} from '@/components/arrow'
 import {AppIcon} from '@/components/app-icon'
 import {Booked, CalInline} from '@/components/book-call'
-import {notesText, useNotes, useSavedNotes} from '@/components/prototype-notes'
+import {notesText, useNotes, useNotesFor} from '@/components/prototype-notes'
 import type {Answers} from '@/app-builder/options'
 import type {Style} from '@/app-builder/prototype-doc'
 
@@ -22,9 +22,11 @@ const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 /** Opens the window from any button on the page. */
 export const openBuild = () => window.dispatchEvent(new Event('fohm:build'))
 
-export function BuildDialog({answers, prototype, name, accent, icon, tagline, bookingUrl, builderRef, from}: {
+export function BuildDialog({answers, prototype, build, name, accent, icon, tagline, bookingUrl, builderRef, from}: {
   answers: Answers
   prototype?: string
+  /** The build's id on the server (its share), which the notes are saved through. */
+  build?: string
   name: string
   accent: string
   icon?: Style['icon']
@@ -35,7 +37,7 @@ export function BuildDialog({answers, prototype, name, accent, icon, tagline, bo
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const notes = useNotes()
-  useSavedNotes(prototype)
+  useNotesFor(prototype, build)
   const [opened, setOpened] = useState(false)
   const [contact, setContact] = useState({name: '', email: answers.email ?? '', note: ''})
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle')

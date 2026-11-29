@@ -361,9 +361,9 @@ export function PrototypeBuild({
             <>
               <strong>We’ll email a link to {answers.email} when it’s ready.</strong>
               <span>
-                You can close this tab: it keeps going without you. The link works for {build?.days ?? 7} days and opens only for{' '}
-                {answers.email}: anyone else is asked to sign in with it. This browser can open it too, and{' '}
-                <a href="/app-builder/mine">Your apps</a> keeps everything you design.
+                You can close this tab: it keeps going without you. The link opens only for {answers.email}: anyone else is asked to sign in
+                with it. This browser can open it too, and <a href="/app-builder/mine">Your apps</a> keeps everything you design, with your
+                notes on it, for as long as you want it.
               </span>
             </>
           )}

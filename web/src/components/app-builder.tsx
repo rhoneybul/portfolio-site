@@ -384,7 +384,7 @@ export function AppBuilder({whatsapp, bookingUrl, className, paused}: {
           )}
           <Interest answers={{...answers, heard}} prototype={app?.id} name={options.name} bookingUrl={bookingUrl} builderRef={ref} />
         </section>
-        <BuildDialog answers={{...answers, heard}} prototype={app?.id} name={options.name} accent={options.accent} icon={app?.look.style?.icon} tagline={options.tagline} bookingUrl={bookingUrl} builderRef={ref} from="app-builder" />
+        <BuildDialog answers={{...answers, heard}} prototype={app?.id} build={app?.build} name={options.name} accent={options.accent} icon={app?.look.style?.icon} tagline={options.tagline} bookingUrl={bookingUrl} builderRef={ref} from="app-builder" />
         <BuildBar name={options.name} accent={options.accent} />
       </div>
     )

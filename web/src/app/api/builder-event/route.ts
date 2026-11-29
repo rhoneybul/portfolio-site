@@ -2,7 +2,7 @@ import {NextResponse} from 'next/server'
 import {QUESTIONS, resolveOptions, type Answers} from '@/app-builder/options'
 import {appRows, message, toSlack} from '@/app-builder/slack'
 import {saveNotes, saveSubmission, submissionsOn} from '@/app-builder/submissions'
-import {isPrototypeId} from '@/app-builder/prototypes'
+import {NOTES_MAX, isPrototypeId, readScreenNotes, saveSent} from '@/app-builder/prototypes'
 import {siteUrl} from '@/site-url'
 
 /**
@@ -49,7 +49,7 @@ export async function POST(request: Request) {
     name: String(body?.contact?.name ?? '').trim().slice(0, 100),
     email: String(body?.contact?.email ?? '').trim().slice(0, 200),
     note: String(body?.contact?.note ?? '').trim().slice(0, 1000),
-    notes: String(body?.contact?.notes ?? '').trim().slice(0, 4000),
+    notes: String(body?.contact?.notes ?? '').trim().slice(0, NOTES_MAX),
   }
   if (event === 'used' && !EMAIL.test(answers.email ?? '')) return NextResponse.json({error: 'An email address, please.'}, {status: 400})
   if (event === 'interest' && !EMAIL.test(contact.email)) return NextResponse.json({error: 'An email address, so I can get back to you.'}, {status: 400})
@@ -63,6 +63,12 @@ export async function POST(request: Request) {
   const {options} = resolveOptions(answers)
   // The prototype Claude drew for them, if it did: its id, never its contents.
   const prototype = isPrototypeId(String(body?.prototype ?? '')) ? String(body?.prototype) : undefined
+  // Your apps says which apps were sent to Rob. Notes sent with it by a page that kept them only in its tab
+  // (from before they were saved a screen at a time) are kept with the prototype too, so they're seen again.
+  if (event === 'interest' && prototype) {
+    await saveSent(prototype).catch(() => false)
+    if (contact.notes && submissionsOn() && !(await readScreenNotes(prototype).catch(() => [])).length) await saveNotes(prototype, contact.notes).catch(() => undefined)
+  }
   let id = ''
   let notSaved = 'BLOB_READ_WRITE_TOKEN isn’t set.'
   if ((event === 'used' || event === 'interest') && submissionsOn()) {
@@ -102,6 +108,7 @@ export async function POST(request: Request) {
   return NextResponse.json({ok: true})
 }
 
+// Notes sent whole, as a page from before they were saved a screen at a time does (/api/prototype/build/<id>/notes now).
 // When each prototype's notes were last saved: the page waits for a pause in typing, so this only stops a loop.
 const notesSaved = new Map<string, number>()
 
