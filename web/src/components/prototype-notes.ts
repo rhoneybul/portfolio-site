@@ -33,9 +33,20 @@ function emit() {
   listeners.forEach((l) => l())
 }
 
+/** The most one note can hold, and all of them together as Rob gets them (the server keeps no more: api/builder-event). */
+export const NOTE_MAX = 600
+export const NOTES_MAX = 4000
+
+/** How long this screen's note may be, so that every note together, as notesText writes them, stays within NOTES_MAX. */
+export function roomFor(all: Record<string, ScreenNote>, id: string, title: string) {
+  const others = Object.entries(all).filter(([k]) => k !== id)
+  const used = others.reduce((n, [, x]) => n + x.title.length + 2 + x.text.trim().length + 1, 0)
+  return Math.max(0, Math.min(NOTE_MAX, NOTES_MAX - used - title.length - 2))
+}
+
 export function setNote(id: string, title: string, text: string) {
   const next = {...notes}
-  if (text.trim()) next[id] = {title, text: text.slice(0, 600)}
+  if (text.trim()) next[id] = {title, text: text.slice(0, roomFor(notes, id, title))}
   else delete next[id]
   notes = next
   emit()
@@ -54,7 +65,7 @@ export const notesText = (all: Record<string, ScreenNote>) =>
   Object.values(all)
     .map((n) => `${n.title}: ${n.text.trim()}`)
     .join('\n')
-    .slice(0, 4000)
+    .slice(0, NOTES_MAX)
 
 /** How long typing has to pause before the notes are saved. */
 const PAUSE = 1500
