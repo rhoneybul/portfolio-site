@@ -144,10 +144,10 @@ async function notesOn(prototype: string | undefined, screens: ReturnType<typeof
 }
 
 /** The prototype they tapped through, and every note on it. */
-export async function drawnOf(s: Submission): Promise<{drawn?: PrototypeBrief; notes: BriefNote[]}> {
+export async function drawnOf(s: Submission): Promise<{drawn?: PrototypeBrief; notes: BriefNote[]; saved: Awaited<ReturnType<typeof readPrototype>>}> {
   const saved = s.prototype ? await readPrototype(s.prototype).catch(() => null) : null
   const notes = await notesOn(s.prototype, saved ? screensIn(saved.job, saved.units) : [], s.contact?.notes)
-  return {drawn: saved ? prototypeBrief(saved.job, saved.units, () => notes) : undefined, notes}
+  return {drawn: saved ? prototypeBrief(saved.job, saved.units, () => notes) : undefined, notes, saved}
 }
 
 /** A prototype's notes as the visitor sees them again (Your apps, the prototype opened again). */

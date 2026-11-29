@@ -9,6 +9,7 @@ import {CopyButton} from '@/components/copy-button'
 import {QUESTIONS, SECTIONS, asked, resolveOptions} from '@/app-builder/options'
 import {addToSavedNotes, briefOf, drawnOf, prototypeUrlOf, readSubmission} from '@/app-builder/submissions'
 import {readSent} from '@/app-builder/prototypes'
+import {NotedPrototype} from '@/components/noted-prototype'
 import {siteUrl} from '@/site-url'
 import {keyedUrl} from '@/app-builder/owner'
 import {fromCommand} from '@/app-builder/prompt'
@@ -29,7 +30,7 @@ export default async function SubmissionPage({params}: {params: Promise<{id: str
   // and the prototype opened again show them too. A line already kept isn't kept twice.
   if (s.prototype && s.contact?.notes) await addToSavedNotes(s.prototype, s.contact.notes).catch(() => undefined)
   const {options} = resolveOptions(s.answers)
-  const [brief, {notes}, sent] = await Promise.all([briefOf(s), drawnOf(s), s.prototype ? readSent(s.prototype) : null])
+  const [brief, {notes, drawn, saved}, sent] = await Promise.all([briefOf(s), drawnOf(s), s.prototype ? readSent(s.prototype) : null])
   const prototype = prototypeUrlOf(s)
   // Claude can't type the password: the link it reads is keyed to the brief alone.
   const briefUrl = await keyedUrl(`${siteUrl}/app-builder/submissions/${id}/brief`)
@@ -80,23 +81,35 @@ export default async function SubmissionPage({params}: {params: Promise<{id: str
             </ol>
           </div>
 
-          <div className="submission__block">
-            <h2 className="manifest__title">Their notes on the prototype</h2>
+          <div className={`submission__block ${display.variable} ${text.variable}`}>
+            <h2 className="manifest__title">The prototype, with their notes</h2>
             <span className="label">
               {notes.length ? `${notes.length} ${notes.length === 1 ? 'note' : 'notes'}, the latest as they typed them` : 'No notes yet'}
               {sent ? ` · sent to Rob ${when.format(new Date(sent))}` : ''}
             </span>
+            {saved && drawn ? (
+              <>
+                <p>
+                  Step through what they tapped through: their note on each screen is beside it, and a dot marks every screen with one. Also{' '}
+                  <a href={prototype}>on a phone</a> · <a href={`${prototype}?view=laptop`}>their dashboard</a>, on their own.
+                </p>
+                <NotedPrototype job={{look: saved.job.look, plan: saved.job.plan}} units={saved.units} screens={drawn.screens} notes={notes} />
+              </>
+            ) : null}
             {notes.length > 0 && (
-              <ol className="submission__screen-notes">
-                {notes.map((n, i) => (
-                  <li key={i}>
-                    <strong>{n.title}</strong>
-                    {!n.screen && n.title !== 'The prototype' && <em> (a screen it no longer has)</em>}: {n.text}
-                  </li>
-                ))}
-              </ol>
+              <details className="submission__all-notes" open={!saved}>
+                <summary>Every note, in the prototype&apos;s order</summary>
+                <ol className="submission__screen-notes">
+                  {notes.map((n, i) => (
+                    <li key={i}>
+                      <strong>{n.title}</strong>
+                      {!n.screen && n.title !== 'The prototype' && <em> (a screen it no longer has)</em>}: {n.text}
+                    </li>
+                  ))}
+                </ol>
+              </details>
             )}
-            <p>They&apos;re in the brief below, under each screen and as a checklist Claude works through before the prototype is approved.</p>
+            <p>They&apos;re in the brief below too, under each screen and as a checklist Claude works through before the prototype is approved.</p>
           </div>
 
           <div className="submission__block">
@@ -118,22 +131,12 @@ export default async function SubmissionPage({params}: {params: Promise<{id: str
             })}
           </div>
 
-          <div className={`submission__block ${display.variable} ${text.variable}`}>
-            <h2 className="manifest__title">What they saw</h2>
-            {prototype ? (
-              <>
-                <p>
-                  The prototype Claude drew from their answers: <a href={prototype}>on a phone</a> · <a href={`${prototype}?view=laptop`}>their dashboard</a>.
-                </p>
-                <div className="submission__prototype">
-                  <iframe src={prototype} title={`${options.name} on a phone`} sandbox="allow-scripts" className="submission__phone" />
-                  <iframe src={`${prototype}?view=laptop`} title={`${options.name}: the dashboard`} sandbox="allow-scripts" className="submission__laptop" />
-                </div>
-              </>
-            ) : (
+          {!saved && (
+            <div className={`submission__block ${display.variable} ${text.variable}`}>
+              <h2 className="manifest__title">What they saw</h2>
               <Showcase o={options} gallery={[]} research={false} />
-            )}
-          </div>
+            </div>
+          )}
 
           <div className="submission__block">
             <h2 className="manifest__title">The brief</h2>
