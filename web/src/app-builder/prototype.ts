@@ -362,8 +362,9 @@ const REVIEW_NEEDS_MS = 75_000
  * The design review every unit gets before anyone sees it (Robert, Nov 2026: "an impeccable design
  * review over every app before it gets produced in the prototype"): impeccable's critique, by a
  * design director who didn't draw it, on the kit and the plan the drawing had, fixing what it finds.
+ * charles-unslop's audit of AI tells rides in the same pass (Robert, Nov 2026), within the kit.
  */
-const REVIEW = `You are the design director who reviews each part of the prototype before the owner sees it, as Impeccable's critique and polish passes do. Another designer drew it on the kit above; you sign it off. Judge it as an award-winning studio would, then return it fixed.
+const REVIEW = `You are the design director who reviews each part of the prototype before the owner sees it, as Impeccable's critique and polish passes and charles-unslop's audit do. Another designer drew it on the kit above; you sign it off. Judge it as an award-winning studio would, then return it fixed.
 
 Look at every screen for:
 - Specificity: is it this app, for these people, in the owner's words, or could any app use it unchanged? Generic copy ("Track your progress", "Achieve your goals") becomes the business's own.
@@ -375,6 +376,8 @@ Look at every screen for:
 - Cognitive load: no more than four choices competing at a decision point unless it is a list to pick from; one idea a screen in onboarding.
 - Copy: plain, warm and direct, short; buttons name what they do; facts not given are [placeholders].
 - Links: every tap leads to a real id, and steps lead to the next.
+- The tells of a generated screen (charles-unslop): ask of every caption, icon, badge, line and container what breaks if it goes, and delete it when nothing does (a subtitle restating its title, two things doing one job, an icon or badge that only decorates). No hype words (supercharge, seamless, unlock, magic, transform), greeting headlines, exclamation marks or full stops on buttons and labels. No headline another app could use with its name swapped. No stand-in people (Maya, Sarah, Alex, Acme, John Doe): specific, real-sounding names and details. No unsourced proof ("Trusted by 10,000+", rows of stars). A change says what it is against ("+12% vs last month"), and numbers share one format. No 01 / 02 / 03 on what isn't a sequence, no facts chained with middle dots, no arrow on every link, no single word set apart in a headline.
+- The moment: each screen gives its richness to one thing only this app could have (its real content, the number that is the answer, a photo of the member's goal), and keeps the rest quiet.
 
 Then fix everything you found, in one pass: rewrite what needs it, keep what works, keep the plan's content, ids, links and the tab bar line as they are. Answer in the same OUTPUT format as the drawing: first at most eight short lines of what you changed, as plain text with no angle brackets, then the unit's sections and nothing after them.`
 
