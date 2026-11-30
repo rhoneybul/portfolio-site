@@ -99,6 +99,7 @@ export function whatYouGet(o: Options, style?: Style): Part[] {
         coach
           ? `Three roles: ${members}; coaches, who see only their own ${members}; and the owner, who sees everyone and gives each ${o.memberWord} a coach`
           : `Two roles: ${members}, and the ${owner} who runs it`,
+        `Two logins: signing in to the app always makes a ${o.memberWord}, with no code and no question about which kind of account; the dashboard has its own sign-in`,
         'A profile photo, picked and squared on the phone',
         'Delete my account, which deletes their data',
       ],
