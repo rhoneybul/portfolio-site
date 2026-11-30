@@ -4,6 +4,7 @@
  * back to the browser signed, so the screen route draws only what a plan this server made asks
  * for, and never takes the visitor's words straight into a prompt. Server only.
  */
+import {heroUrl, renderHero, withHero} from './hero'
 import {createHash, createHmac, randomBytes, timingSafeEqual} from 'node:crypto'
 import {TEMPLATES, chargeOf, hasFeatures, platformOf, type Answers, type Options} from './options'
 import {CANVASES, CORNERS, HOMES, HOUSE, SHAPES, TYPES, TYPE_FACES, type Drawn, type Job, type Photo, type Plan, type Style, type Unit} from './prototype-doc'
@@ -341,6 +342,8 @@ export async function drawUnit(job: Job, unitId: string, deadline: number): Prom
   const unit = job.plan.units.find((u) => u.id === unitId)
   if (!unit) throw new Error('No such unit')
   const ids = sectionIds(unit)
+  // The landing page's hero is mocked up as an image beside the drawing (hero.ts, off until its key).
+  const hero = unit.id === 'landing' ? renderHero(job, deadline - 20_000) : null
   const answer = await askClaude({
     model: DRAW_MODEL(),
     system: [KIT, context(job)],
@@ -350,7 +353,9 @@ export async function drawUnit(job: Job, unitId: string, deadline: number): Prom
     deadline,
   })
   const draft = cleanUnit(answer, unit, job.plan)
-  return {id: unit.id, html: await reviewUnit(job, unit, draft, deadline)}
+  const html = await reviewUnit(job, unit, draft, deadline)
+  const concept = await hero
+  return {id: unit.id, html: concept ? withHero(html, heroUrl(job.id), concept) : html}
 }
 
 // ---------- Reviewing a unit ----------
