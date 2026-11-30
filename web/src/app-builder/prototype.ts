@@ -4,7 +4,6 @@
  * back to the browser signed, so the screen route draws only what a plan this server made asks
  * for, and never takes the visitor's words straight into a prompt. Server only.
  */
-import {heroUrl, renderHero, withHero} from './hero'
 import {createHash, createHmac, randomBytes, timingSafeEqual} from 'node:crypto'
 import {TEMPLATES, chargeOf, hasFeatures, platformOf, type Answers, type Options} from './options'
 import {CANVASES, CORNERS, HOMES, HOUSE, SHAPES, TYPES, TYPE_FACES, type Drawn, type Job, type Photo, type Plan, type Style, type Unit} from './prototype-doc'
@@ -342,21 +341,34 @@ export async function drawUnit(job: Job, unitId: string, deadline: number): Prom
   const unit = job.plan.units.find((u) => u.id === unitId)
   if (!unit) throw new Error('No such unit')
   const ids = sectionIds(unit)
-  // The landing page's hero is mocked up as an image beside the drawing (hero.ts, off until its key).
-  const hero = unit.id === 'landing' ? renderHero(job, deadline - 20_000) : null
   const answer = await askClaude({
     model: DRAW_MODEL(),
     system: [KIT, context(job)],
-    user: `Draw the unit "${unit.id}": ${unit.title}, ${unit.frame === 'web' ? 'as the website on a laptop (frame web)' : `on the ${unit.frame}`}, as ${ids.length === 1 ? `one section with the id ${ids[0]}` : `${ids.length} sections with the ids ${ids.join(', ')}`}.\nWhat it shows: ${unit.shows}\nIt leads to: ${unit.links.join(', ') || 'where the plan says'}.${unit.frame === 'phone' && job.plan.tabs.length ? '\nIf it is one of the tabs, or a screen reached from one that still shows them, end each section with the tab bar.' : ''}`,
+    user: `${unit.id === 'landing' ? LANDING_CRAFT : ''}Draw the unit "${unit.id}": ${unit.title}, ${unit.frame === 'web' ? 'as the website on a laptop (frame web)' : `on the ${unit.frame}`}, as ${ids.length === 1 ? `one section with the id ${ids[0]}` : `${ids.length} sections with the ids ${ids.join(', ')}`}.\nWhat it shows: ${unit.shows}\nIt leads to: ${unit.links.join(', ') || 'where the plan says'}.${unit.frame === 'phone' && job.plan.tabs.length ? '\nIf it is one of the tabs, or a screen reached from one that still shows them, end each section with the tab bar.' : ''}`,
     // Thinking counts against this too: room for it and the screens' HTML.
     maxTokens: 32_000,
     deadline,
   })
   const draft = cleanUnit(answer, unit, job.plan)
   const html = await reviewUnit(job, unit, draft, deadline)
-  const concept = await hero
-  return {id: unit.id, html: concept ? withHero(html, heroUrl(job.id), concept) : html}
+  return {id: unit.id, html}
 }
+
+/**
+ * The landing page is drawn as a web page, held to Charles Liu's design skills (Robert, Nov 2026, in place
+ * of a generated hero image): charles-unreasonable-craft's breadth before depth and its poster-like cover,
+ * charles-unslop's tells, charles-color-analysis's LANDING route and charles-polish's details.
+ */
+const LANDING_CRAFT = `Before you draw the landing page, hold it to an award-winning studio's bar (Awwwards Site of the Day), not to the first page that comes to mind:
+- Weigh three compositions in your head (which photo leads and how it is cropped, where the promise sits against it, what the one memorable moment is), name the obvious one every app gets (a centred headline over a dimmed photo with three feature cards under it), and draw the one that goes past it.
+- The cover is a poster: one subject from this app's world, big enough that the frame crops it (pick the photo and the crop for that), under its own light; the promise is tied to it (it sits in the photo's quiet space, or names what the photo shows), never pasted on.
+- Colour by the landing route: the photo and one band in the deep shade carry the colour, the accent marks only Get started and what is live, and the cover's words read on the photo (choose the crop so they do).
+- One moment only this app could have (a real number, the app's own Home in the phone, the place people train for at full size), and everything else quiet: no band that repeats another, at most three small facts beside the promise, each a real one or a [placeholder].
+- Copy in the owner's own words: say less, no line that restates the one above it, nothing a competitor could paste with their name swapped.
+- The details: one gap rhythm between bands, every edge on the same lines, the type scale kept, nothing nudged.
+
+`
+
 
 // ---------- Reviewing a unit ----------
 
@@ -383,6 +395,7 @@ Look at every screen for:
 - Links: every tap leads to a real id, and steps lead to the next.
 - The tells of a generated screen (charles-unslop): ask of every caption, icon, badge, line and container what breaks if it goes, and delete it when nothing does (a subtitle restating its title, two things doing one job, an icon or badge that only decorates). No hype words (supercharge, seamless, unlock, magic, transform), greeting headlines, exclamation marks or full stops on buttons and labels. No headline another app could use with its name swapped. No stand-in people (Maya, Sarah, Alex, Acme, John Doe): specific, real-sounding names and details. No unsourced proof ("Trusted by 10,000+", rows of stars). A change says what it is against ("+12% vs last month"), and numbers share one format. No 01 / 02 / 03 on what isn't a sequence, no facts chained with middle dots, no arrow on every link, no single word set apart in a headline.
 - Colour, measured as charles-color-analysis would: in greyscale the screen still shows its one lead and its pill; on a working screen the accent covers no more than a tenth and only what to press or what is live, never a heading, a big surface or a word for emphasis; nothing is said by colour alone (a state has its word or shape too); no colour is added beyond the scheme (no stray red, green or gradient); words on .deep are white and on the canvas, a card or .tint are the ink or the greys.
+- The landing page: is the cover a poster (one subject cropped by the frame, the promise tied to it) or the template every app gets (a centred line on a dimmed photo, three feature cards)? If the template, recompose it.
 - The moment: each screen gives its richness to one thing only this app could have (its real content, the number that is the answer, a photo of the member's goal), and keeps the rest quiet.
 
 Then fix everything you found, in one pass: rewrite what needs it, keep what works, keep the plan's content, ids, links and the tab bar line as they are. Answer in the same OUTPUT format as the drawing: first at most eight short lines of what you changed, as plain text with no angle brackets, then the unit's sections and nothing after them.`
