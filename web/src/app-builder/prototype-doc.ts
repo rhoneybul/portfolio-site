@@ -352,6 +352,9 @@ ${iconMarkCss('.app-icon::after', style.icon)}
 .site-cover::before{content:'';position:absolute;inset:0;z-index:1;background:linear-gradient(rgba(0,0,0,.5),rgba(0,0,0,0) 22%,rgba(0,0,0,0) 38%,rgba(0,0,0,.8) 94%)}
 .site-cover>*:not(img){position:relative;z-index:2}
 .site-cover>.site{width:100%}
+.site-mock{position:relative;display:block;background:#111113}
+.site-mock>img{display:block;width:100%;height:auto}
+.site-mock>a{position:absolute;inset:0}
 .site-cover .site-nav,.site-cover .site-nav .link{color:#fff}
 .site-cover .site-nav .pill,.site-cover .site-words .pill,.site-statement .pill{background:#fff;color:#111113}
 .site-hold{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:72px;align-items:end;margin-top:auto;padding-top:48px;padding-bottom:64px}

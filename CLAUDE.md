@@ -31,6 +31,11 @@ A change to the app builder's schemes (`web/src/app-builder/schemes.ts`) or the 
 In code, the label on an accent is chosen by APCA (`onAccent`, `apcaLc` in `options.ts`), and the prototype's prompts carry the skill's routes: colour blocks on the landing, onboarding and paywall, one coloured thing on a working screen, the accent under a tenth.
 A change to the website's own colours is measured the same way, by the LANDING route.
 
+`/charles-unreasonable-craft` is the skill for logos (Robert, Nov 2026; vendored in `.claude/skills/charles-unreasonable-craft/`): the app builder's logo round and any logo work on the site.
+In code, the round (`web/src/app-builder/logos.ts`) goes breadth first past the obvious mark, with one creative risk, and a fresh critic with no stake scores every mark (29 and 58 px, clip-art and AI tells, fit, optical balance) and fixes or drops it; a failed critic pass keeps the marks as drawn.
+`/charles-hero-mockups` makes the prototype landing page's hero (vendored in `.claude/skills/charles-hero-mockups/`): `web/src/app-builder/hero.ts` writes one page by its bar and renders it with OpenAI's image model, swapped in for the drawn top of the landing page.
+It is off until `OPENAI_API_KEY` is set (Doppler `apps`/`prd` as `PORTFOLIO_SITE_WEB__OPENAI_API_KEY`, synced to Vercel); with no key, or on any failure, the landing page is drawn as before.
+
 ## Tests
 
 CI runs the website's typecheck on every PR (`.github/workflows/test.yml`).
