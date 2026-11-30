@@ -26,6 +26,11 @@ After the rebase, `git diff origin/main...HEAD` shows only what the PR means to 
 Render the changed pages at phone and laptop widths, walk its signs (`references/signs.md`) and fix the ones found; the PR lists the signs found and fixed, or that there were none.
 The app builder's prototypes get the same review in code: `REVIEW` in `web/src/app-builder/prototype.ts` walks unslop's tells on every unit before the owner sees it.
 
+`/charles-color-analysis` measures colour, from choosing a scheme to the prototype (Robert, Nov 2026; vendored in `.claude/skills/charles-color-analysis/`).
+A change to the app builder's schemes (`web/src/app-builder/schemes.ts`) or the kit's colours (`prototype-doc.ts`) runs `scripts/color.py palette` on each scheme it touches and `measure` on a stand-in screen in it, and the PR gives the numbers.
+In code, the label on an accent is chosen by APCA (`onAccent`, `apcaLc` in `options.ts`), and the prototype's prompts carry the skill's routes: colour blocks on the landing, onboarding and paywall, one coloured thing on a working screen, the accent under a tenth.
+A change to the website's own colours is measured the same way, by the LANDING route.
+
 ## Tests
 
 CI runs the website's typecheck on every PR (`.github/workflows/test.yml`).
