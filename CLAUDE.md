@@ -33,8 +33,7 @@ A change to the website's own colours is measured the same way, by the LANDING r
 
 `/charles-unreasonable-craft` is the skill for logos (Robert, Nov 2026; vendored in `.claude/skills/charles-unreasonable-craft/`): the app builder's logo round and any logo work on the site.
 In code, the round (`web/src/app-builder/logos.ts`) goes breadth first past the obvious mark, with one creative risk, and a fresh critic with no stake scores every mark (29 and 58 px, clip-art and AI tells, fit, optical balance) and fixes or drops it; a failed critic pass keeps the marks as drawn.
-`/charles-hero-mockups` makes the prototype landing page's hero (vendored in `.claude/skills/charles-hero-mockups/`): `web/src/app-builder/hero.ts` writes one page by its bar and renders it with OpenAI's image model, swapped in for the drawn top of the landing page.
-It is off until `OPENAI_API_KEY` is set (Doppler `apps`/`prd` as `PORTFOLIO_SITE_WEB__OPENAI_API_KEY`, synced to Vercel); with no key, or on any failure, the landing page is drawn as before.
+The prototype's landing page is drawn as a web page, never a generated image (Robert, Nov 2026): `LANDING_CRAFT` in `web/src/app-builder/prototype.ts` holds it to `/charles-unreasonable-craft` (three compositions weighed, the obvious one passed, a poster-like cover cropped from the strongest photo, one moment only that app has), with unslop's tells, the LANDING colour route and `/charles-polish`'s details (vendored in `.claude/skills/charles-polish/`), and the review checks the cover isn't the template every app gets.
 
 ## Tests
 
