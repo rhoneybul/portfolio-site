@@ -20,6 +20,12 @@ When resolving rebase conflicts, keep the intent of both sides: the branch's cha
 Never resolve by taking one side of a file wholesale, and never paste in a copy of a file from before the rebase.
 After the rebase, `git diff origin/main...HEAD` shows only what the PR means to change: a line it removes that the PR didn't set out to remove is `main`'s work being dropped, so put it back.
 
+## Design review
+
+`/charles-unslop` reviews every change to how a page looks, beside `/impeccable` (Robert, Nov 2026; vendored in `.claude/skills/charles-unslop/`).
+Render the changed pages at phone and laptop widths, walk its signs (`references/signs.md`) and fix the ones found; the PR lists the signs found and fixed, or that there were none.
+The app builder's prototypes get the same review in code: `REVIEW` in `web/src/app-builder/prototype.ts` walks unslop's tells on every unit before the owner sees it.
+
 ## Tests
 
 CI runs the website's typecheck on every PR (`.github/workflows/test.yml`).
