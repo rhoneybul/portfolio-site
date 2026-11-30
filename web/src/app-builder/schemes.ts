@@ -19,6 +19,9 @@ export interface Palette {
   deep: string
   /** A soft tint of it: a quiet panel. */
   tint: string
+  /** The secondary and faint text greys, where the canvas's own (cool) ones would mix two temperatures. */
+  mid?: string
+  faint?: string
 }
 
 export interface Scheme {
@@ -38,15 +41,15 @@ export interface Scheme {
 export const SCHEMES: Scheme[] = [
   {id: 'forest', name: 'Forest', accent: '#2F6B4F', canvas: 'light', palette: {bg: '#EEF2EC', surface: '#FFFFFF', deep: '#1E3B2E', tint: '#DCE8DF'}, feel: 'Calm and outdoors', suits: ['run', 'hike', 'walk', 'outdoor', 'trail', 'nature', 'golf'], like: []},
   {id: 'lagoon', name: 'Lagoon', accent: '#0E7490', canvas: 'light', palette: {bg: '#ECF3F5', surface: '#FFFFFF', deep: '#0B3B4A', tint: '#D3EBF0'}, feel: 'Fresh and clear', suits: ['swim', 'surf', 'row', 'water', 'recovery', 'hydration', 'triathlon'], like: []},
-  {id: 'clay', name: 'Clay', accent: '#B4532A', canvas: 'light', palette: {bg: '#F5EFE8', surface: '#FFFCF8', deep: '#4A2A1C', tint: '#F1DCCD'}, feel: 'Warm and grounded', suits: ['yoga', 'pilates', 'studio', 'mobility', 'stretch', 'reformer', 'barre'], like: ['Gentler Streak', 'Headspace']},
-  {id: 'sunrise', name: 'Sunrise', accent: '#E8611A', canvas: 'light', palette: {bg: '#FBF5EE', surface: '#FFFFFF', deep: '#5A2610', tint: '#FDE3CF'}, feel: 'Bright and uplifting', suits: ['habit', 'wellbeing', 'beginner', 'walk', 'energy', 'morning'], like: ['Headspace', 'Strava', 'Gentler Streak']},
+  {id: 'clay', name: 'Clay', accent: '#B4532A', canvas: 'light', palette: {bg: '#F5EFE8', surface: '#FFFCF8', deep: '#4A2A1C', tint: '#F1DCCD', mid: '#4D4943', faint: '#655F58'}, feel: 'Warm and grounded', suits: ['yoga', 'pilates', 'studio', 'mobility', 'stretch', 'reformer', 'barre'], like: ['Gentler Streak', 'Headspace']},
+  {id: 'sunrise', name: 'Sunrise', accent: '#E8611A', canvas: 'light', palette: {bg: '#FBF5EE', surface: '#FFFFFF', deep: '#5A2610', tint: '#FDE3CF', mid: '#4D4943', faint: '#655F58'}, feel: 'Bright and uplifting', suits: ['habit', 'wellbeing', 'beginner', 'walk', 'energy', 'morning'], like: ['Headspace', 'Strava', 'Gentler Streak']},
   {id: 'plum', name: 'Plum', accent: '#6B4FA0', canvas: 'light', palette: {bg: '#F3F0F7', surface: '#FFFFFF', deep: '#2E2346', tint: '#E4DCF1'}, feel: 'Soft and mindful', suits: ['meditat', 'mind', 'breath', 'stress', 'therapy', 'mental', 'journal'], like: ['Headspace']},
   {id: 'rose', name: 'Rose', accent: '#BE185D', canvas: 'light', palette: {bg: '#F8EFF2', surface: '#FFFFFF', deep: '#4C0F2A', tint: '#F6D6E3'}, feel: 'Bold and caring', suits: ['women', 'pregnan', 'postnatal', 'period', 'dance', 'menopause'], like: ['Headway']},
   {id: 'cobalt', name: 'Cobalt', accent: '#1D4ED8', canvas: 'light', palette: {bg: '#EEF1F8', surface: '#FFFFFF', deep: '#13235B', tint: '#DBE4FB'}, feel: 'Clear and trusted', suits: ['physio', 'clinic', 'rehab', 'health', 'patient', 'injury', 'doctor', 'nutrition'], like: ['Headway', 'Runna']},
   {id: 'fresh', name: 'Fresh', accent: '#3E9B1C', canvas: 'light', palette: {bg: '#F1F8EC', surface: '#FFFFFF', deep: '#1F4D0C', tint: '#DDF2CF'}, feel: 'Playful and bright', suits: ['learn', 'habit', 'kids', 'game', 'streak', 'challenge', 'school'], like: ['Duolingo']},
   {id: 'volt', name: 'Volt', accent: '#C8F135', canvas: 'dark', palette: {bg: '#0E0F0C', surface: '#1A1C17', deep: '#2B3618', tint: '#262C1B'}, feel: 'Electric and intense', suits: ['strength', 'gym', 'hiit', 'lift', 'crossfit', 'weights', 'boxing', 'power'], like: ['Ladder']},
-  {id: 'ember', name: 'Ember', accent: '#FF6B35', canvas: 'dark', palette: {bg: '#100D0C', surface: '#1D1817', deep: '#4A1E10', tint: '#33201A'}, feel: 'Hot and driven', suits: ['race', 'marathon', 'cycl', 'erg', 'speed', 'sprint', 'compet'], like: ['Strava', 'Runna']},
-  {id: 'aurora', name: 'Aurora', accent: '#2DD4BF', canvas: 'dark', palette: {bg: '#0B0F10', surface: '#161C1E', deep: '#0F3A36', tint: '#133230'}, feel: 'Quiet and premium', suits: ['recovery', 'track', 'wearable', 'hrv', 'longevity', 'data'], like: ['Oura']},
+  {id: 'ember', name: 'Ember', accent: '#FC6832', canvas: 'dark', palette: {bg: '#100D0C', surface: '#1D1817', deep: '#4A1E10', tint: '#33201A', mid: '#D3CBC4', faint: '#C3BBB4'}, feel: 'Hot and driven', suits: ['race', 'marathon', 'cycl', 'erg', 'speed', 'sprint', 'compet'], like: ['Strava', 'Runna']},
+  {id: 'aurora', name: 'Aurora', accent: '#1FC7B1', canvas: 'dark', palette: {bg: '#0B0F10', surface: '#161C1E', deep: '#0F3A36', tint: '#133230'}, feel: 'Quiet and premium', suits: ['recovery', 'track', 'wearable', 'hrv', 'longevity', 'data'], like: ['Oura']},
   {id: 'night', name: 'Night', accent: '#8AB4FF', canvas: 'dark', palette: {bg: '#0B1426', surface: '#14213A', deep: '#1E3A6E', tint: '#1A2D52'}, feel: 'Deep and restful', suits: ['sleep', 'meditat', 'calm', 'night', 'rest', 'relax'], like: ['Calm']},
 ]
 

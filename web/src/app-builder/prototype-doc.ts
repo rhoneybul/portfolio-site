@@ -71,7 +71,7 @@ export interface Style {
   /** What it took from the apps the owner likes, one line each, for the owner and the screens' designers. */
   from: string[]
   /** The shades of the colour scheme they picked (schemes.ts): its canvas, cards, deep shade and tint. */
-  palette?: {bg: string; surface: string; deep: string; tint: string}
+  palette?: {bg: string; surface: string; deep: string; tint: string; mid?: string; faint?: string}
 }
 
 /** The house style as it was before the looks: what an older prototype is drawn in. */
@@ -106,7 +106,7 @@ const fontsUrl = (type: Style['type']) => `https://fonts.googleapis.com/css2?${T
 
 const CANVAS: Record<Style['canvas'], string> = {
   light: '--bg:#F2F2F6;--surface:#FFFFFF;--raised:#F4F4F7;--track:#E6E6EB;--line:#E3E3E9;--ink:#111113;--on-ink:#FFFFFF;--mid:#4A4A52;--faint:#5F6672;--shadow:rgba(17,17,19,.14)',
-  dark: '--bg:#0E0E10;--surface:#1B1B1F;--raised:#24242A;--track:#2E2E35;--line:#2C2C33;--ink:#F2F2F6;--on-ink:#111113;--mid:#B9B9C3;--faint:#9A9AA6;--shadow:rgba(0,0,0,.5)',
+  dark: '--bg:#0E0E10;--surface:#1B1B1F;--raised:#24242A;--track:#2E2E35;--line:#2C2C33;--ink:#F2F2F6;--on-ink:#111113;--mid:#CBCBD8;--faint:#BEBECA;--shadow:rgba(0,0,0,.5)',
 }
 
 /** The corners: cards, tiles, small things (thumbs, fields) and the buttons. */
@@ -182,6 +182,9 @@ export function kitCss(accent: string, style: Style = HOUSE) {
     `--tint:${hex(p?.tint) || (style.canvas === 'dark' ? `color-mix(in srgb, ${a} 18%, #1b1b1f)` : soften(a))}`,
     // A scheme is a palette, not one colour: its tint fills the quiet surfaces (chips, fields, tracks) too.
     hex(p?.tint) && `--raised:${p!.tint};--track:${p!.tint}`,
+    // A warm scheme's greys lean warm with its canvas, so the neutrals keep one temperature.
+    hex(p?.mid) && `--mid:${p!.mid}`,
+    hex(p?.faint) && `--faint:${p!.faint}`,
   ]
     .filter(Boolean)
     .join(';')

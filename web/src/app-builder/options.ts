@@ -439,7 +439,29 @@ function luminance(hex: string) {
 }
 
 /** White or ink on the accent, whichever reads. */
-export const onAccent = (hex: string) => (1.05 / (luminance(hex) + 0.05) >= 4.5 ? '#FFFFFF' : '#111113')
+/**
+ * APCA's lightness contrast (Lc, SAPC 0.0.98G-4g) of text on a ground: positive for dark text on light,
+ * negative for light on dark. charles-color-analysis judges by it, because WCAG's ratio picks dark text on
+ * mid orange and green where white reads better (Sunrise: ink Lc 43 against white's 66).
+ */
+export function apcaLc(text: string, ground: string) {
+  const y = (hex: string) => {
+    const n = parseInt(hex.slice(1), 16)
+    const ch = (c: number) => (c / 255) ** 2.4
+    const raw = 0.2126729 * ch((n >> 16) & 255) + 0.7151522 * ch((n >> 8) & 255) + 0.072175 * ch(n & 255)
+    return raw < 0.022 ? raw + (0.022 - raw) ** 1.414 : raw
+  }
+  const [t, g] = [y(text), y(ground)]
+  if (g > t) {
+    const s = (g ** 0.56 - t ** 0.57) * 1.14
+    return s < 0.1 ? 0 : (s - 0.027) * 100
+  }
+  const s = (g ** 0.65 - t ** 0.62) * 1.14
+  return s > -0.1 ? 0 : (s + 0.027) * 100
+}
+
+/** White or ink on the accent: whichever reads stronger by APCA. */
+export const onAccent = (hex: string) => (Math.abs(apcaLc('#FFFFFF', hex)) >= Math.abs(apcaLc('#111113', hex)) ? '#FFFFFF' : '#111113')
 
 /** The template's dashboard accent: lifted toward white until it keeps 3:1 on its graphite. */
 export function liftedAccent(hex: string) {
