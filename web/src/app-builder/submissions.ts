@@ -109,6 +109,34 @@ export async function readSubmission(id: string): Promise<Submission | null> {
   return JSON.parse(await new Response(found.stream).text()) as Submission
 }
 
+/** The submission's own page: behind the owner's password. */
+export const submissionUrl = (id: string) => `${siteUrl}/app-builder/submissions/${id}`
+
+/**
+ * The one thing to give Claude to build a submission's app: a prompt naming the brief by a link keyed
+ * to it alone (Claude can't type the password). The submission page and the Slack ping both show it,
+ * so there's never a question which link to send.
+ */
+export async function buildPrompt(id: string) {
+  const brief = await keyedUrl(`${submissionUrl(id)}/brief`)
+  return `Read ${brief} and build this app with fohm-scaffold, following its new-app skill.`
+}
+
+/** Where Claude Code runs the prompt: in fohm-scaffold, so its skills load. */
+export const OPEN_SCAFFOLD = 'git clone https://github.com/rhoneybul/fohm-scaffold && cd fohm-scaffold && claude'
+
+/**
+ * A submission's links in a Slack ping, each saying what it's for. The brief isn't one of them: it's
+ * inside the prompt, and is what Claude reads, not a person.
+ */
+export function submissionLinks(id: string, prototype?: string): [label: string, url: string][] {
+  const page = submissionUrl(id)
+  return [
+    ['Open the submission (prompt, answers, notes)', page],
+    ...(prototype ? ([['Tap through the prototype', `${page}/prototype`]] as [string, string][]) : []),
+  ]
+}
+
 /** The page of the prototype Claude drew for a submission, when it did. */
 export const prototypeUrlOf = (s: Submission) => (s.prototype ? `${siteUrl}/app-builder/submissions/${s.id}/prototype` : undefined)
 
