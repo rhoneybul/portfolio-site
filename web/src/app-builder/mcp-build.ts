@@ -16,7 +16,7 @@ import {photoSearches} from './photo-searches'
 import {fitting} from './photo-check'
 import {drawUnit, planPrototype, withMark} from './prototype'
 import {saveJob, saveUnit} from './prototypes'
-import {saveSubmission, submissionsOn, type Contact} from './submissions'
+import {buildPrompt, saveSubmission, submissionLinks, submissionUrl, submissionsOn, type Contact} from './submissions'
 import {appRows, message, toSlack} from './slack'
 import {drawMarks, type Mark} from './logos'
 import {Meter, addSpend, metered, noSpend, spendLine, type Spend} from './cost'
@@ -292,7 +292,7 @@ export async function tell(event: 'used' | 'interest', answers: Answers, t: Told
     } catch (e) {
       console.error('[build] save', e)
     }
-  const page = id ? `${siteUrl}/app-builder/submissions/${id}` : ''
+  const page = id ? submissionUrl(id) : ''
   const who = t.contact?.name || t.contact?.email || answers.email || 'Someone'
   const where = chat ? ' (from a chat)' : ''
   await toSlack(
@@ -312,8 +312,9 @@ export async function tell(event: 'used' | 'interest', answers: Answers, t: Told
       ],
       [
         ...(t.share ? ([['What they see', shareUrl(t.share)]] as [string, string][]) : []),
-        ...(page ? ([['Submission', page], ...(t.prototype ? [['Prototype', `${page}/prototype`]] : []), ['Brief', `${page}/brief`]] as [string, string][]) : []),
+        ...(id ? submissionLinks(id, t.prototype) : []),
       ],
+      id ? await buildPrompt(id) : undefined,
     ),
   )
   return id

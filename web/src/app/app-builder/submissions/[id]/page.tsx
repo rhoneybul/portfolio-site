@@ -7,7 +7,7 @@ import {SiteFooter} from '@/components/site-footer'
 import {Showcase} from '@/components/showcase'
 import {CopyButton} from '@/components/copy-button'
 import {QUESTIONS, SECTIONS, asked, resolveOptions} from '@/app-builder/options'
-import {addToSavedNotes, briefOf, drawnOf, prototypeUrlOf, readSubmission} from '@/app-builder/submissions'
+import {OPEN_SCAFFOLD, addToSavedNotes, briefOf, buildPrompt, drawnOf, prototypeUrlOf, readSubmission} from '@/app-builder/submissions'
 import {readSent} from '@/app-builder/prototypes'
 import {NotedPrototype} from '@/components/noted-prototype'
 import {siteUrl} from '@/site-url'
@@ -32,9 +32,7 @@ export default async function SubmissionPage({params}: {params: Promise<{id: str
   const {options} = resolveOptions(s.answers)
   const [brief, {notes, drawn, saved}, sent] = await Promise.all([briefOf(s), drawnOf(s), s.prototype ? readSent(s.prototype) : null])
   const prototype = prototypeUrlOf(s)
-  // Claude can't type the password: the link it reads is keyed to the brief alone.
-  const briefUrl = await keyedUrl(`${siteUrl}/app-builder/submissions/${id}/brief`)
-  const ask = `Read ${briefUrl} and build this app with fohm-scaffold, following its new-app skill.`
+  const ask = await buildPrompt(id)
   const create = fromCommand(await keyedUrl(`${siteUrl}/app-builder/submissions/${id}/brief.json`))
   const label = (key: string, v: string) => QUESTIONS.find((q) => q.key === key)?.choices?.find((c) => c.value === v)?.label ?? v
 
@@ -63,15 +61,19 @@ export default async function SubmissionPage({params}: {params: Promise<{id: str
 
           <div className="submission__block">
             <h2 className="manifest__title">Build it with Claude</h2>
+            <p>
+              <strong>This prompt is the one thing to give Claude.</strong> It links the brief, which has every answer, the prototype
+              and their notes, and what&apos;s left to ask the owner. The Slack ping carries the same prompt.
+            </p>
             <ol className="submission__steps">
               <li>
-                Clone the scaffold and open Claude Code in it, so its skills load:
-                <code>git clone https://github.com/rhoneybul/fohm-scaffold && cd fohm-scaffold && claude</code>
+                Open Claude Code in fohm-scaffold, so its skills load:
+                <code>{OPEN_SCAFFOLD}</code>
               </li>
               <li>
-                Give it this. The brief it links has every answer, the prototype and what&apos;s left to ask the owner:
+                Paste the prompt:
                 <code>{ask}</code>
-                <CopyButton text={ask} label="Copy the prompt" />
+                <CopyButton text={ask} label="Copy the prompt for Claude" />
               </li>
               <li>
                 Once the owner approves the prototype, this makes the app with every answer, and keeps the brief as <code>docs/BRIEF.md</code>:

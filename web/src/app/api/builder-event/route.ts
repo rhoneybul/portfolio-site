@@ -1,9 +1,8 @@
 import {NextResponse} from 'next/server'
 import {QUESTIONS, resolveOptions, type Answers} from '@/app-builder/options'
 import {appRows, message, toSlack} from '@/app-builder/slack'
-import {addToSavedNotes, saveSubmission, submissionsOn} from '@/app-builder/submissions'
+import {addToSavedNotes, buildPrompt, saveSubmission, submissionLinks, submissionUrl, submissionsOn} from '@/app-builder/submissions'
 import {NOTES_MAX, isPrototypeId, saveSent} from '@/app-builder/prototypes'
-import {siteUrl} from '@/site-url'
 
 /**
  * What people do in the app builder, for Fohm only. A finished build and a lead are saved whole
@@ -80,7 +79,7 @@ export async function POST(request: Request) {
     }
   }
 
-  const page = id ? `${siteUrl}/app-builder/submissions/${id}` : ''
+  const page = id ? submissionUrl(id) : ''
   const who = contact.name || contact.email || answers.email || 'Someone'
   const title = {
     used: `:hammer_and_wrench: ${answers.email || 'Someone'} built ${options.name} in the app builder`,
@@ -102,7 +101,8 @@ export async function POST(request: Request) {
         ['Name check', answers.nameCheck],
         ['Not saved', !page && event !== 'whatsapp' && notSaved],
       ],
-      page ? [['Submission', page], ...(prototype ? ([['Prototype', `${page}/prototype`]] as [string, string][]) : []), ['Brief', `${page}/brief`]] : [],
+      id ? submissionLinks(id, prototype) : [],
+      id && (event === 'used' || event === 'interest') ? await buildPrompt(id) : undefined,
     ),
   )
   return NextResponse.json({ok: true})
