@@ -91,6 +91,7 @@ export function claudePrompt(o: Options, raw: Answers, {prototype: prototypeUrl,
       ? `The name is final: ${o.name}.`
       : `The name isn't final: run the naming round first (reference/naming.md), in the direction above, and put **Name not final** on the checklist until I pick one.`,
     ...(raw.nameCheck?.trim() ? [`The builder checked the name as I gave it: ${raw.nameCheck.trim()}`] : []),
+    ...(raw.marketNote?.trim() ? [`On the builder's market research I said: ${raw.marketNote.trim()} Research the market with that in mind, and where it and the research disagree, ask me.`] : []),
     ...(hasFeatures(o)
       ? [
           `My app's own features (${o.features.trim()}) are what it's for: before the prototype, check each against the skill's reference/borrow.md and tell me in a line which comes with the template, which is ported from Naz or Etapa, and which is built new, and that every source it reads (${o.featureData?.trim() || 'tides, weather, places'}) can be had, with its terms. Then design each as I walked it through, on the prototype, as its own screens, and build it as a feature (the skill's step 9) only once I've approved them.`,
