@@ -32,7 +32,7 @@ const cleanFavourites = (v: unknown) =>
 export async function POST(request: Request) {
   if (await builderPaused()) return NextResponse.json(PAUSED, {status: 503})
   const body = (await request.json().catch(() => null)) as {answers?: Answers; favourites?: unknown; spent?: unknown; ref?: unknown} | null
-  const keys = [...QUESTIONS.map((q) => q.key), 'photoCredit', 'scheme', 'nameCheck']
+  const keys = [...QUESTIONS.map((q) => q.key), 'photoCredit', 'scheme', 'nameCheck', 'marketNote']
   const answers = Object.fromEntries(keys.map((k) => [k, String(body?.answers?.[k] ?? '').trim().slice(0, k === 'photo' ? 1000 : 600)])) as Answers
   const {errors} = resolveOptions(answers)
   if (errors.name || errors.email) return NextResponse.json({error: errors.name || errors.email}, {status: 400})

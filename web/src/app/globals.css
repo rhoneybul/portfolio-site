@@ -7506,6 +7506,64 @@ details.calls[open] > summary::after {
   color: inherit;
 }
 
+/* Their answer to the research: a box at the card's foot, then what they said, with Edit. */
+.market-chat__comment,
+.market-chat__said {
+  display: grid;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.market-chat__comment label {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.market-chat__comment textarea {
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  resize: vertical;
+}
+
+.market-chat__comment textarea:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+
+.market-chat__comment-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.market-chat__add {
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+
+.market-chat__said strong {
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.market-chat__said p {
+  font-size: 15px;
+}
+
+.market-chat__said .chat__change {
+  justify-self: start;
+}
+
 /* The name round under its question (app-builder.tsx): the check and the ideas as part of the conversation. */
 .chat__name {
   display: grid;

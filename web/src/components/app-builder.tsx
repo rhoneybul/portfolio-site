@@ -406,7 +406,9 @@ export function AppBuilder({whatsapp, bookingUrl, className, paused}: {
   // conversation while it searches, then staying where it arrived, between the turns.
   const marketIndex = marketAt ?? past.length
   const marketShown = market.state === 'looking' || market.state === 'found'
-  const marketMessage = market.state === 'found' ? <MarketCard market={market.market} name={options.name || 'yours'} /> : <MarketLooking />
+  const marketMessage = market.state === 'found' ? (
+      <MarketCard market={market.market} name={options.name || 'yours'} note={answers.marketNote ?? ''} onNote={(marketNote) => setAnswers((a) => ({...a, marketNote}))} />
+    ) : <MarketLooking />
   const typed = !q.choices && q.key !== 'photo'
   // The box's faint example: Claude's, in their world; else, once Claude has reworded the question, a
   // neutral line (the row's own example is about surfing, and read oddly under a rowing question).

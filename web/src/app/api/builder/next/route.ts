@@ -109,7 +109,7 @@ export async function POST(request: Request) {
     const text = await metered(meter, () => askClaude({
       model: MODEL,
       system: [SYSTEM],
-      user: `What they've said so far:\n${saidSoFar(answers, done) || '- Nothing yet'}\n\n${subject ? `Research on the subject their app is about:\n${subjectSaid(subject)}\n\n` : ''}${market ? `Research on the market for their app:\n${marketSaid(market)}\n\n` : ''}The rows still to ask:\n${rowsFor(answers, done)}`,
+      user: `What they've said so far:\n${saidSoFar(answers, done) || '- Nothing yet'}\n\n${subject ? `Research on the subject their app is about:\n${subjectSaid(subject)}\n\n` : ''}${market ? `Research on the market for their app:\n${marketSaid(market)}\n\n` : ''}${answers.marketNote?.trim() ? `What they said about that research (take it over the research where they disagree): ${answers.marketNote.trim()}\n\n` : ''}The rows still to ask:\n${rowsFor(answers, done)}`,
       maxTokens: 1_200,
       deadline: Date.now() + THINKING_MS,
     }))

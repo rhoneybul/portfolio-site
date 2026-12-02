@@ -36,6 +36,7 @@ export function factsOf(o: Options, raw: Answers) {
     line('App name', `${o.name}${raw.nameSure === 'yes' ? '' : ' (a working name)'}`),
     line('What it does, and for whom', raw.idea),
     line('The business behind it, and what people already pay for', raw.business),
+    line('What the owner said about the apps already doing this (theirs over the research where they disagree)', raw.marketNote),
     template && template.value !== 'other' && line('Closest app already built on the same foundations', `${template.label.replace(/^Like /, '')}: ${template.hint}`),
     line('Kind', kind),
     line('Where people use it', platformOf(raw).draws),
