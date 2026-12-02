@@ -597,7 +597,18 @@ const hostOf = (url: string) => {
   }
 }
 
-/** Who else does this, how they sell it, and the gaps: the research, as found. */
+/** What the owner said about the research in the conversation (answers.marketNote), beside it. */
+function MarketSaid({o}: {o: Options}) {
+  const said = o.marketNote?.trim()
+  return said ? (
+    <div className="market__said">
+      <strong>What you said</strong>
+      <p>{said}</p>
+    </div>
+  ) : null
+}
+
+/** Who else does this, how they sell it, and the gaps: the research, as found, and what the owner said about it. */
 function MarketView({o, r}: {o: Options; r: Research}) {
   if (r.state !== 'found')
     return (
@@ -611,6 +622,7 @@ function MarketView({o, r}: {o: Options; r: Research}) {
             </div>
           ))}
         </div>
+        <MarketSaid o={o} />
       </div>
     )
   const m = r.market
@@ -627,6 +639,7 @@ function MarketView({o, r}: {o: Options; r: Research}) {
           <strong>Worth knowing</strong> {m.flag}
         </div>
       )}
+      <MarketSaid o={o} />
       <p className="panel__title">Apps like it</p>
       <div className="issues">
         {m.rivals.map((a) => (
