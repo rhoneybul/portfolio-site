@@ -12,7 +12,7 @@ import type {Built} from '@/components/prototype-build'
 import {whatYouGet} from '@/app-builder/manifest'
 import {liftedAccent, needsYou, onAccent, soften, type Options} from '@/app-builder/options'
 import type {Market} from '@/app-builder/market'
-import {OVERLAP_WORDS} from '@/components/market-card'
+import {OVERLAP_WORDS, PriceTag} from '@/components/market-card'
 
 /**
  * The walkthrough after the questions: a short deck of what the visitor's app comes with, each
@@ -632,12 +632,14 @@ function MarketView({o, r}: {o: Options; r: Research}) {
         {m.rivals.map((a) => (
           <div key={a.name} className="issues__row market__rival">
             <div className="market__rival-head">
-              <strong>{a.url ? <a href={a.url} target="_blank" rel="noopener noreferrer">{a.name}</a> : a.name}</strong>
+              <span className="market__name">
+                <strong>{a.url ? <a href={a.url} target="_blank" rel="noopener noreferrer">{a.name}</a> : a.name}</strong>
+                <PriceTag price={a.price} className="market__price" />
+              </span>
               {a.overlap && <span className={`market__overlap is-${a.overlap}`}>{OVERLAP_WORDS[a.overlap]}</span>}
             </div>
             <p>{a.pitch || a.what}</p>
             {a.edge && <p className="market__edge">Where yours could differ: {a.edge}</p>}
-            {a.price && <p className="market__price">{a.price}</p>}
           </div>
         ))}
       </div>

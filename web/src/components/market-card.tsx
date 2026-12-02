@@ -35,6 +35,11 @@ export function useIdeaMarket(idea: string, business: string, on: boolean): Mark
   return r
 }
 
+/** An app's price as a tag beside its name, so the prices compare at a glance; said plainly when its site gives none. */
+export function PriceTag({price, className}: {price: string; className: string}) {
+  return price ? <span className={className}>{price}</span> : <span className={`${className} is-none`}>No price listed</span>
+}
+
 export const OVERLAP_WORDS: Record<Overlap, string> = {close: 'Close to yours', some: 'Some overlap', instead: 'Used instead'}
 
 const hostOf = (url: string) => {
@@ -74,13 +79,13 @@ export function MarketCard({market, name, note, onNote}: {market: Market; name: 
         {market.rivals.map((r) => (
           <li key={r.name}>
             <div className="market-chat__head">
-              <strong>{r.url ? <a href={r.url} target="_blank" rel="noopener noreferrer">{r.name}</a> : r.name}</strong>
+              <span className="market-chat__name">
+                <strong>{r.url ? <a href={r.url} target="_blank" rel="noopener noreferrer">{r.name}</a> : r.name}</strong>
+                <PriceTag price={r.price} className="market-chat__price" />
+              </span>
               {r.overlap && <span className={`market-chat__overlap is-${r.overlap}`}>{OVERLAP_WORDS[r.overlap]}</span>}
             </div>
-            <p>
-              {r.what}
-              {r.price && <span className="market-chat__price"> · {r.price}</span>}
-            </p>
+            <p>{r.what}</p>
             {r.edge && <p className="market-chat__edge">Where yours could differ: {r.edge}</p>}
           </li>
         ))}
