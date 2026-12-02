@@ -7344,10 +7344,34 @@ details.calls[open] > summary::after {
   color: #9a3412;
 }
 
-.market__edge,
-.market__price {
+.market__edge {
   font-size: 12px;
   color: var(--x-faint);
+}
+
+/* Each app's price as a tag beside its name (PriceTag), so the prices compare at a glance. */
+.market__name,
+.market-chat__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.market__price {
+  padding: 1px 8px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.market__price.is-none {
+  border-color: var(--x-line);
+  color: var(--x-faint);
+  font-weight: 500;
 }
 
 .market__rival a {
@@ -7477,7 +7501,22 @@ details.calls[open] > summary::after {
 }
 
 .market-chat__price {
+  padding: 2px 8px;
+  border: 1px solid var(--ink);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.market-chat__price.is-none {
+  border-color: var(--line);
+  background: transparent;
   color: var(--muted);
+  font-weight: 500;
 }
 
 .market-chat__edge {
