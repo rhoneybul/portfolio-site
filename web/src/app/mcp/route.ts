@@ -4,6 +4,7 @@ import {registerAppResource, registerAppTool, RESOURCE_MIME_TYPE} from '@modelco
 import {z} from 'zod'
 import {INSTRUCTIONS, SERVER_NAME, SERVER_TITLE, answersOf, buildInput, builtText, contactInput, questionsForChat, resolveOptions} from '@/app-builder/mcp'
 import {expired, readShare, runBuild, shareUrl, startShare, tell} from '@/app-builder/mcp-build'
+import {FACT_KEYS} from '@/app-builder/submissions'
 import {builderPaused} from '@/app-builder/switch'
 import {readPrototype} from '@/app-builder/prototypes'
 import {iconMarkCss, prototypeDocument} from '@/app-builder/prototype-doc'
@@ -137,7 +138,14 @@ const handler = createMcpHandler(
         const share = await readShare(input.prototypeId)
         if (!share) return {isError: true, content: [{type: 'text', text: 'That prototype wasn’t found. Design it again with build_app_prototype, then send it.'}]}
         if (leads(`${input.prototypeId}:${input.email.toLowerCase()}`, {most: 1, window: 10 * 60_000}))
-          await tell('interest', {...share.answers, email: input.email}, {prototype: share.prototype, share: share.id, source: 'mcp', contact: {name: input.name, email: input.email, note: input.note ?? ''}})
+          await tell('interest', {...share.answers, email: input.email}, {prototype: share.prototype, share: share.id, source: 'mcp', contact: {
+              name: input.name,
+              email: input.email,
+              note: input.note ?? '',
+              facts: Object.fromEntries(FACT_KEYS.flatMap((k) => (k !== 'address' && input[k] ? [[k, input[k]]] : []))),
+              ...(input.approved ? {approved: new Date().toISOString()} : {}),
+            },
+          })
         const name = resolveOptions(share.answers).options.name
         return {
           content: [

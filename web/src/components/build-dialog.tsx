@@ -40,6 +40,10 @@ export function BuildDialog({answers, prototype, build, name, accent, icon, tagl
   useNotesFor(prototype, build)
   const [opened, setOpened] = useState(false)
   const [contact, setContact] = useState({name: '', email: answers.email ?? '', note: ''})
+  // What only they can say, for the build, and their yes to it: the brief carries both, so the build needn't stop to ask.
+  const [facts, setFacts] = useState({operator: '', country: '', registration: '', supportEmail: '', proPrice: ''})
+  const [approved, setApproved] = useState(false)
+  const charges = Boolean(answers.charge) && answers.charge !== 'free' && answers.charge !== 'unsure'
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle')
   const [updated, setUpdated] = useState(false)
   const [booked, setBooked] = useState<{at?: string} | null>(null)
@@ -57,7 +61,7 @@ export function BuildDialog({answers, prototype, build, name, accent, icon, tagl
       const res = await fetch('/api/builder-event', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({event: 'interest', answers, prototype, ref: builderRef, again, contact: {...contact, email: contact.email.trim(), notes: notesText(notes)}}),
+        body: JSON.stringify({event: 'interest', answers, prototype, ref: builderRef, again, contact: {...contact, email: contact.email.trim(), notes: notesText(notes), facts, approved}}),
       })
       setState(res.ok ? 'sent' : 'failed')
       return res.ok
@@ -93,6 +97,13 @@ export function BuildDialog({answers, prototype, build, name, accent, icon, tagl
     value: contact[k],
     onChange: (e: {target: {value: string}}) => {
       setContact({...contact, [k]: e.target.value})
+      setUpdated(false)
+    },
+  })
+  const fact = (k: keyof typeof facts) => ({
+    value: facts[k],
+    onChange: (e: {target: {value: string}}) => {
+      setFacts({...facts, [k]: e.target.value})
       setUpdated(false)
     },
   })
@@ -161,6 +172,44 @@ export function BuildDialog({answers, prototype, build, name, accent, icon, tagl
               <span>Anything Rob should know? (optional)</span>
               <textarea rows={2} maxLength={1000} {...field('note')} />
             </label>
+            <fieldset className="build-dialog__facts">
+              <legend>For the build (optional, and you can add them on the call)</legend>
+              <label>
+                <span>The business’s legal name</span>
+                <input autoComplete="organization" maxLength={200} {...fact('operator')} />
+              </label>
+              <label>
+                <span>Country it’s run from</span>
+                <input autoComplete="country-name" maxLength={80} {...fact('country')} />
+              </label>
+              <label>
+                <span>Company number and registered office, if registered</span>
+                <input maxLength={300} {...fact('registration')} />
+              </label>
+              <label>
+                <span>Support email people write to</span>
+                <input type="email" inputMode="email" maxLength={200} {...fact('supportEmail')} />
+              </label>
+              {charges && (
+                <label>
+                  <span>What Pro costs, a month and a year</span>
+                  <input maxLength={120} placeholder="£4.99 a month, £39.99 a year" {...fact('proPrice')} />
+                </label>
+              )}
+            </fieldset>
+            {prototype && (
+              <label className="build-dialog__approve">
+                <input
+                  type="checkbox"
+                  checked={approved}
+                  onChange={(e) => {
+                    setApproved(e.target.checked)
+                    setUpdated(false)
+                  }}
+                />
+                <span>This prototype, with my notes, is my app: build it</span>
+              </label>
+            )}
             {error && <p className="builder__error">{error}</p>}
             <div className="build-dialog__save">
               <button type="submit" className="btn btn-primary" disabled={state === 'sending'}>

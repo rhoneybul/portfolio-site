@@ -5388,6 +5388,42 @@ details.calls[open] > summary::after {
   color: var(--muted);
 }
 
+.build-dialog__facts {
+  display: grid;
+  gap: 12px;
+  margin: 4px 0 0;
+  padding: 14px 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.build-dialog__facts legend {
+  padding: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.build-dialog__form .build-dialog__approve {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 44px;
+  padding-top: 4px;
+  font-size: 15px;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.build-dialog__form .build-dialog__approve input {
+  width: 20px;
+  height: 20px;
+  margin: 1px 0 0;
+  padding: 0;
+  flex: none;
+  accent-color: var(--ink);
+}
+
 .build-dialog__save {
   display: flex;
   align-items: center;

@@ -1,5 +1,6 @@
 import {QUESTIONS, SECTIONS, asked, hasFeatures, inStores, onWeb, type Answers, type Options} from './options'
 import {lookMarkdown, notesMarkdown, prototypeMarkdown, type BriefNote, type PrototypeBrief} from './prototype-brief'
+import {marketSaid, type Market} from './market'
 
 /**
  * The prompt the builder hands over: everything answered, ready to paste into Claude with
@@ -59,6 +60,28 @@ export interface BriefLinks {
   drawn?: PrototypeBrief
   /** Their notes on its screens (the drawn prototype's, else those sent before notes were kept a screen at a time). */
   notes?: BriefNote[]
+  /** The market the builder researched while they answered (market.ts), when it was found. */
+  market?: Market | null
+  /** When the owner said "this prototype, with my notes, is my app: build it" (the Build dialog), as an ISO date. */
+  approved?: string
+}
+
+/** The market research as the brief's section: the builder's findings, each rival linked with its price, and the pages it read. */
+export function marketMarkdown(m: Market) {
+  const rivals = m.rivals
+    .map((r) => `| ${r.url ? `[${r.name}](${r.url})` : r.name} | ${r.overlap ?? 'some'} | ${r.what} | ${r.price || 'not given'} | ${r.edge ?? ''} |`)
+    .join('\n')
+  const sources = m.sources.map((x) => `- [${x.title.replace(/[[\]]/g, '') || x.url}](${x.url})`).join('\n')
+  return `## The market
+
+The app builder researched the market from the web while I answered (${m.at.slice(0, 10)}). Start from it: check each claim against its source, and add what it leaves out (sizing from my audience, the categories next door), with a source for every number.
+
+${marketSaid(m)}
+
+| App | Overlap | What it does | Price | Where mine could differ |
+| -- | -- | -- | -- | -- |
+${rivals}
+${sources ? `\nSources:\n${sources}\n` : ''}`
 }
 
 /** Where people use it, as what to build: the template makes the web app and the store apps from one codebase. */
@@ -70,7 +93,7 @@ function platformsLine(o: Options) {
   return 'People use it in the iPhone and Android apps and on the web: every feature works the same in both, the landing page leads with the App Store and Google Play, and the web app is a quiet link under them.'
 }
 
-export function claudePrompt(o: Options, raw: Answers, {prototype: prototypeUrl, briefJson, subject, drawn, notes = drawn?.notes ?? []}: BriefLinks = {}) {
+export function claudePrompt(o: Options, raw: Answers, {prototype: prototypeUrl, briefJson, subject, drawn, notes = drawn?.notes ?? [], market, approved}: BriefLinks = {}) {
   const shown = asked(raw)
   const answered = (key: string) => {
     const q = QUESTIONS.find((x) => x.key === key)!
@@ -113,27 +136,42 @@ export function claudePrompt(o: Options, raw: Answers, {prototype: prototypeUrl,
     `It’s ${o.kind === 'game' ? 'a game' : o.coach === 'yes' ? 'programs to follow, and a real person who answers people: both' : 'programs to follow, with nobody pretending to be a coach'}.`,
   ]
 
-  // What the builder left to Claude, so the first phase isn't a wall of questions.
+  // What only the owner can say, asked in the Build dialog when they hand it over; listed only when it's still missing.
+  const given = (key: string) => Boolean((raw[key] ?? '').trim())
+  const charges = Boolean(raw.charge) && raw.charge !== 'free' && raw.charge !== 'unsure'
   const stillToAsk = [
-    'what people are called in the app, and the person who runs it',
-    'the business’s details for the privacy policy and terms: who runs it, the country, its registration and registered office',
-    inStores(o) ? 'the support email, the domain and the app id' : 'the support email and the domain',
-    'the naming direction, if the name isn’t final',
+    ...(given('operator') ? [] : ['the business’s legal name, for the privacy policy and terms']),
+    ...(given('country') ? [] : ['the country it’s run from']),
+    ...(given('operator') && !given('registration') ? ['its company number and registered office, if it’s registered (blank is fine if not yet)'] : []),
+    ...(given('supportEmail') ? [] : ['the support email people write to']),
+    ...(o.nameSure === 'yes' ? [] : ['the naming direction, and what I dislike in a name']),
+    ...(charges && !given('proPrice') ? ['what Pro costs, a month and a year'] : []),
+    ...(o.kind !== 'game' && !given('content') ? ['links to the videos, posts and courses I already publish, if any'] : []),
+  ]
+  // What Claude can settle from the subject and market research: drafted, decided and shown to me with the prototype, holding nothing up.
+  const toDraft = [
+    'what people are called in the app, and the person who runs it (I left them as said or the defaults)',
+    ...(given('domain') ? [] : [`the domain, from the name and the builder's name check`]),
+    ...(inStores(o) ? ['the app id, from the domain (com.<name>.app when the domain is the name)'] : []),
     ...(o.kind === 'game' ? [] : ['the one question the app answers for people, which opens onboarding over a photo']),
-    ...(o.kind === 'coaching' ? ['the levels people move through, and the skills and drills at each: my method, for the path'] : []),
+    ...(o.kind === 'coaching' ? ['the levels people move through, and the skills and drills at each, from the subject research (my method, for the path)', 'the questions that place someone at a level'] : []),
     ...(hasFeatures(o)
-      ? ['for each of my own features, what the builder didn’t ask: what happens when it goes wrong (no signal, the plan changes, a source is down), what is saved and shared, what my dashboard sees of it, and whether it’s free or Pro']
-      : ['whether there’s anything my app must do that’s specific to it, and if so, how it works and what it looks like']),
-    'the design questions: the navigation, and apps I don’t like',
-    ...(o.kind === 'game' ? [] : ['how much time people can give it each week, and a first number they can measure', 'the questions that place someone at a level']),
-    'what Pro costs',
-    'my revenue, time, budget and content rights, for the research',
+      ? ['for each of my own features: what happens when it goes wrong (no signal, the plan changes, a source is down), what is saved and shared, what my dashboard sees of it, and whether it’s free or Pro']
+      : []),
+    'the navigation, from the prototype and the apps I like',
+    ...(o.kind === 'game' ? [] : ['how much time people can give it each week, and a first number they can measure']),
+    ...(!raw.charge || raw.charge === 'unsure' ? ['whether anything is paid, and what, from the market research'] : []),
   ]
 
+  const approvedOn = approved ? approved.slice(0, 10) : ''
   const order = [
-    `Research the market first, before anything is drawn (the skill's step 2), from my audience and ambition above, with a source for every number.`,
-    `Then prototype the whole app end to end in Claude Design (the skill's step 3 and its reference/prototype.md): every screen my members meet, and my dashboard, in the house style, my words and real photos, clickable from the first screen. Send me the link that plays it, with the calls you made and the research's open questions, and revise it until I say build it.${prototypeUrl ? ` The app builder already drew a first prototype from these answers: ${prototypeUrl} (the dashboard's screens: ${prototypeUrl}${prototypeUrl.includes('?') ? '&' : '?'}view=laptop). Start from it, but make the real one on a Claude Design canvas.` : ''}${drawn ? ` Draw it in the look I approved (below): ${drawn.look.display} and ${drawn.look.text}, ${drawn.look.mark ? 'the logo I picked, ' : ''}the same colours and corners, because the app ships exactly that and what I approve is what I get.` : ''}`,
-    'Only once I’ve approved the prototype, create the app (below), with the flags the prototype settled.',
+    market
+      ? `Check and finish the builder's market research (The market, above) before anything is drawn (the skill's step 2): from my audience and ambition above, with a source for every number.`
+      : `Research the market first, before anything is drawn (the skill's step 2), from my audience and ambition above, with a source for every number.`,
+    `Then prototype the whole app end to end in Claude Design (the skill's step 3 and its reference/prototype.md): every screen my members meet, and my dashboard, in the house style, my words and real photos, clickable from the first screen. Send me the link that plays it, with the calls you made and the research's open questions${approved ? '.' : ', and revise it until I say build it.'}${prototypeUrl ? ` The app builder already drew a first prototype from these answers: ${prototypeUrl} (the dashboard's screens: ${prototypeUrl}${prototypeUrl.includes('?') ? '&' : '?'}view=laptop). Start from it, but make the real one on a Claude Design canvas.` : ''}${drawn ? ` Draw it in the look I approved (below): ${drawn.look.display} and ${drawn.look.text}, ${drawn.look.mark ? 'the logo I picked, ' : ''}the same colours and corners, because the app ships exactly that and what I approve is what I get.` : ''}`,
+    approved
+      ? `I approved the builder's prototype, with my notes, on ${approvedOn}: that is my yes to build. Make every one of my notes on the Claude Design prototype, send me its link with the calls you made and what you decided (Decide and show me, above), then create the app (below) and carry on without waiting for another yes. I can still ask for changes, and they go in as features.`
+      : 'Only once I’ve approved the prototype, create the app (below), with the flags the prototype settled.',
   ]
 
   return `I want to make a new app with fohm-scaffold (github.com/rhoneybul/fohm-scaffold), following its new-app skill end to end.
@@ -152,16 +190,30 @@ The app builder researched the subject my app is about from the web while I answ
 ${subject}
 `
       : ''
-  }${drawn ? `\n${prototypeMarkdown(drawn, prototypeUrl)}\n${lookMarkdown(drawn.look)}` : ''}${notes.length ? `\n${notesMarkdown(notes)}` : ''}
+  }${market ? `\n${marketMarkdown(market)}` : ''}${drawn ? `\n${prototypeMarkdown(drawn, prototypeUrl)}\n${lookMarkdown(drawn.look)}` : ''}${notes.length ? `\n${notesMarkdown(notes)}` : ''}
+${
+    approved
+      ? `## Approved
+
+I approved this prototype, with my notes on it, on ${approvedOn}, and asked for it to be built. Don't ask me to approve it again: make my notes on the Claude Design prototype and build it.
+`
+      : ''
+  }
 ## Still to ask me
 
-${stillToAsk.map((l) => `- ${l}`).join('\n')}
+${stillToAsk.length ? `${stillToAsk.map((l) => `- ${l}`).join('\n')}\n\nAsk these in one message, and carry on while I answer: put a clear placeholder in their place and each on my checklist as not final.` : 'Nothing: everything only I could say is above.'}
+
+## Decide and show me
+
+Settle these yourself from my answers and the subject and market research, mark each decided, and show them to me with the prototype to confirm. Don't hold anything up for them.
+
+${toDraft.map((l) => `- ${l}`).join('\n')}
 
 ## Before anything is created
 
 ${order.map((l, i) => `${i + 1}. ${l}`).join('\n')}
 
-## Create it, once I've approved the prototype
+## Create it${approved ? '' : `, once I've approved the prototype`}
 
 ${
     briefJson

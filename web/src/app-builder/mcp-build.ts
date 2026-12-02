@@ -303,6 +303,8 @@ export async function tell(event: 'used' | 'interest', answers: Answers, t: Told
       [
         ['Email', t.contact?.email ?? answers.email],
         ['Their note', t.contact?.note],
+        ['Approved', t.contact?.approved ? 'Yes: the prototype with their notes is their app, build it' : ''],
+        ['For the build', Object.entries(t.contact?.facts ?? {}).map(([k, v]) => `${k}: ${v}`).join(' / ')],
         ...appRows(options, answers),
         ['Heard about Fohm', answers.heard],
         ['Name check', answers.nameCheck],
