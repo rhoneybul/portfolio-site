@@ -12,7 +12,7 @@ import {resolveOptions, type Answers} from './options'
 import {siteUrl} from '@/site-url'
 import {keyedUrl} from './owner'
 import {plain} from './next-question'
-import {readPrototype, readScreenNoteFiles, readSubject} from './prototypes'
+import {readIdeaMarket, readMarket, readPrototype, readScreenNoteFiles, readSubject} from './prototypes'
 import {mergeNotes, notesFromLines, notesInOrder, prototypeBrief, screensIn, type BriefNote, type PrototypeBrief} from './prototype-brief'
 import {subjectKey, subjectSaid} from './subject'
 
@@ -22,6 +22,27 @@ export interface Contact {
   note: string
   /** Their notes on the prototype's screens, a screen to a line (components/prototype-notes.ts). */
   notes?: string
+  /** What only they can say, given when they hand the app over (the Build dialog): the build carries these. */
+  facts?: HandoverFacts
+  /** When they said "this prototype, with my notes, is my app: build it", as an ISO date. */
+  approved?: string
+}
+
+/** The facts only the owner can give, asked in the Build dialog: the business behind the legal pages, its support inbox, Pro's price. */
+export interface HandoverFacts {
+  operator?: string
+  country?: string
+  registration?: string
+  address?: string
+  supportEmail?: string
+  proPrice?: string
+}
+export const FACT_KEYS = ['operator', 'country', 'registration', 'address', 'supportEmail', 'proPrice'] as const
+
+/** The answers with the facts given at the handover over them: what they said last wins. */
+export const answersOf = (s: Pick<Submission, 'answers' | 'contact'>): Answers => {
+  const facts = Object.fromEntries(FACT_KEYS.flatMap((k) => (s.contact?.facts?.[k]?.trim() ? [[k, s.contact.facts[k]!.trim()]] : [])))
+  return {...s.answers, ...facts}
 }
 
 export interface Submission {
@@ -161,6 +182,14 @@ async function subjectOf(s: Submission) {
   return `${subjectSaid(found)}${sources ? `\n\nSources:\n${sources}` : ''}`
 }
 
+/** The market researched for a submission: its prototype's, else what was found for its idea in the conversation (market.ts). */
+async function marketOf(s: Submission) {
+  const kept = s.prototype ? await readMarket(s.prototype).catch(() => null) : null
+  if (kept) return kept
+  const idea = plain(s.answers.idea, 600)
+  return idea.length >= 12 ? await readIdeaMarket(subjectKey(idea)).catch(() => null) : null
+}
+
 /**
  * Every note on a prototype, in its order, none dropped: each screen's own (kept as typed), then any
  * sent whole before and not since written over on its screen (saved as typed whole, then those sent
@@ -186,7 +215,14 @@ export async function notesOfPrototype(prototype: string): Promise<BriefNote[]> 
 
 /** The brief to give Claude, made from what was saved. */
 export async function briefOf(s: Submission) {
-  return claudePrompt(resolveOptions(s.answers).options, s.answers, {...(await linksOf(s)), subject: await subjectOf(s), ...(await drawnOf(s))})
+  const answers = answersOf(s)
+  return claudePrompt(resolveOptions(answers).options, answers, {
+    ...(await linksOf(s)),
+    subject: await subjectOf(s),
+    ...(await drawnOf(s)),
+    market: await marketOf(s),
+    approved: s.contact?.approved,
+  })
 }
 
 /** The keyed link to the brief's markdown: what a Claude session is handed to build the app from. */
@@ -199,9 +235,11 @@ export const keyedBriefUrl = (s: Submission) => keyedUrl(briefUrl(s))
  * page or to this file: the brief is committed into the new app.
  */
 export async function briefJson(s: Submission) {
-  const {options} = resolveOptions(s.answers)
-  const {email: _email, ...answers} = s.answers
-  const [{prototype}, {drawn, notes}] = await Promise.all([linksOf(s), drawnOf(s)])
+  const given = answersOf(s)
+  const {options} = resolveOptions(given)
+  const {email: _email, ...answers} = given
+  const [{prototype}, {drawn, notes}, market] = await Promise.all([linksOf(s), drawnOf(s), marketOf(s)])
+  const approved = s.contact?.approved
   return {
     fohm: 'app-builder-brief',
     version: 1,
@@ -215,6 +253,10 @@ export async function briefJson(s: Submission) {
     // The look they approved: the faces and the logo they picked go into the app as they are (src/lib/fonts.ts, src/lib/logo.ts).
     ...(drawn ? {look: drawn.look} : {}),
     notes,
-    brief: claudePrompt(options, s.answers, {prototype, subject: await subjectOf(s), drawn, notes}),
+    // The market the builder researched, kept in the new app as the start of docs/RESEARCH.md.
+    ...(market ? {market} : {}),
+    // When the owner approved the prototype with their notes and asked for it to be built: the build doesn't wait for another yes.
+    ...(approved ? {approved} : {}),
+    brief: claudePrompt(options, given, {prototype, subject: await subjectOf(s), drawn, notes, market, approved}),
   }
 }

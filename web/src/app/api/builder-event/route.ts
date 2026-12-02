@@ -1,7 +1,7 @@
 import {NextResponse} from 'next/server'
 import {QUESTIONS, resolveOptions, type Answers} from '@/app-builder/options'
 import {appRows, message, toSlack} from '@/app-builder/slack'
-import {addToSavedNotes, buildPrompt, saveSubmission, submissionLinks, submissionUrl, submissionsOn} from '@/app-builder/submissions'
+import {FACT_KEYS, addToSavedNotes, buildPrompt, saveSubmission, submissionLinks, submissionUrl, submissionsOn, type HandoverFacts} from '@/app-builder/submissions'
 import {NOTES_MAX, isPrototypeId, saveSent} from '@/app-builder/prototypes'
 
 /**
@@ -27,7 +27,7 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as {
     event?: string
     answers?: Answers
-    contact?: {name?: string; email?: string; note?: string; notes?: string; website?: string}
+    contact?: {name?: string; email?: string; note?: string; notes?: string; website?: string; facts?: Record<string, unknown>; approved?: boolean}
     ref?: string
     prototype?: string
     /** The build window sent again: details added or changed after the first message. */
@@ -49,13 +49,22 @@ export async function POST(request: Request) {
     email: String(body?.contact?.email ?? '').trim().slice(0, 200),
     note: String(body?.contact?.note ?? '').trim().slice(0, 1000),
     notes: String(body?.contact?.notes ?? '').trim().slice(0, NOTES_MAX),
+    // What only they can say, for the build (the Build dialog): kept as typed, cut to size, nothing else.
+    facts: Object.fromEntries(
+      FACT_KEYS.flatMap((k) => {
+        const v = String(body?.contact?.facts?.[k] ?? '').replace(/[<>]/g, '').trim().slice(0, 300)
+        return v ? [[k, v]] : []
+      }),
+    ) as HandoverFacts,
+    // "This prototype, with my notes, is my app: build it": when they said it.
+    ...(body?.contact?.approved === true ? {approved: new Date().toISOString()} : {}),
   }
   if (event === 'used' && !EMAIL.test(answers.email ?? '')) return NextResponse.json({error: 'An email address, please.'}, {status: 400})
   if (event === 'interest' && !EMAIL.test(contact.email)) return NextResponse.json({error: 'An email address, so I can get back to you.'}, {status: 400})
   if (event === 'message' && !contact.note) return NextResponse.json({error: 'A message, please.'}, {status: 400})
 
   // The same message twice in a minute is a loop; adding a name, a note or notes is a new one.
-  const key = `${event}:${answers.name}:${answers.email}:${contact.email}:${contact.name}:${contact.note.length}:${contact.notes.length}`
+  const key = `${event}:${answers.name}:${answers.email}:${contact.email}:${contact.name}:${contact.note.length}:${contact.notes.length}:${JSON.stringify(contact.facts)}:${Boolean(contact.approved)}`
   if (Date.now() - (recent.get(key) ?? 0) < 60_000) return NextResponse.json({ok: true})
   recent.set(key, Date.now())
 
@@ -95,6 +104,8 @@ export async function POST(request: Request) {
         ['Email', event === 'interest' || event === 'message' ? contact.email : answers.email],
         ['Call', event === 'message' && body?.when ? String(body.when).slice(0, 40) : ''],
         ['Their note', contact.note],
+        ['Approved', contact.approved ? 'Yes: the prototype with their notes is their app, build it' : ''],
+        ['For the build', Object.entries(contact.facts).map(([k, v]) => `${k}: ${v}`).join(' / ')],
         ['Feedback on screens', feedback.length ? `${feedback.slice(0, 3).join(' / ')}${feedback.length > 3 ? ` (+${feedback.length - 3} more in the submission)` : ''}` : ''],
         ...appRows(options, answers),
         ['Heard about Fohm', answers.heard],
